@@ -1,0 +1,88 @@
+"""Extract the charged particles of every MOD SIM jet once, for the generator/detector studies.
+
+``unfold_mod.py`` turns each SIM file into histograms straight away. The studies of
+docs/mod_response_model.md need the particles themselves (other thresholds, quark/gluon tags,
+a detector model fitted to gen <-> reco), so this script stores, per SIM file:
+
+* per jet: reco JEC-corrected pT, matched GEN-jet pT, weight, hard-parton PDG id (``hard_pid``,
+  0 = no parton associated), and the same random sub-sample index as ``unfold_mod.py``;
+* charged GEN particles of the matched GEN jet, all pT (pT, eta, phi, charge, flat);
+* charged reco PFCs after CHS, all pT (pT, eta, phi, charge, flat).
+
+Rapidity is converted to pseudorapidity exactly as in ``unfold_mod.mod_to_particles``.
+Only jets with a matched GEN jet are kept (as in the response of unfold_mod.py).
+
+Usage:
+  python src/sim_particles.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 \
+      SIM1400:2 SIM1800:2 --workers 4
+Output: data/interim/sim_particles/<file>.npz (not committed).
+"""
+
+from __future__ import annotations
+
+import argparse
+import pathlib
+import sys
+from concurrent.futures import ProcessPoolExecutor
+
+import awkward as ak
+import numpy as np
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+
+from analyze_mod import SELECTION  # noqa: E402
+from analyze_mod_sim import _sim_files  # noqa: E402
+from unfold_mod import N_GROUPS, _seed, mod_to_particles  # noqa: E402
+
+REPO = pathlib.Path(__file__).resolve().parents[1]
+CACHE = REPO / "data" / "interim" / "sim_particles"
+
+
+def _flat(p, prefix):
+    return {f"{prefix}_n": ak.to_numpy(ak.num(p)).astype(np.int32),
+            **{f"{prefix}_{k}": ak.to_numpy(ak.flatten(p[k])).astype(np.float32)
+               for k in ("pt", "eta", "phi", "charge")}}
+
+
+def process(path: str) -> str:
+    import energyflow as ef
+
+    path = pathlib.Path(path)
+    out = CACHE / (path.stem + ".npz")
+    if out.exists():
+        return str(out)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    ds = ef.mod.MODDataset(str(path), SELECTION, store_gens=True)
+    gen_pt = np.asarray(ds.gen_jet_pts, float)
+    gens = list(ds.gens)
+    matched = (gen_pt > 0) & np.array([len(g) > 0 for g in gens])
+    # same sub-sample assignment as unfold_mod.process_file (drawn over all selected jets)
+    grp = np.random.default_rng(_seed(path, "groups")).integers(0, N_GROUPS, len(gen_pt))
+    cols = list(ds.jets_i_cols)
+    hard = np.asarray(ds.jets_i[:, cols.index("hard_pid")], np.int64)
+    idx = np.nonzero(matched)[0]
+    pfcs = list(ds.pfcs)
+    g = mod_to_particles([gens[i] for i in idx], chs=False, charged_only=True)
+    r = mod_to_particles([pfcs[i] for i in idx], charged_only=True)
+    np.savez(out, orig_total_weight=float(ds._orig_total_weight),
+             corr_pt=np.asarray(ds.corr_jet_pts, float)[idx], gen_pt=gen_pt[idx],
+             weight=np.asarray(ds.weights, float)[idx], group=grp[idx], hard_pid=hard[idx],
+             **_flat(g, "g"), **_flat(r, "r"))
+    return str(out)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--files", nargs="+", required=True)
+    ap.add_argument("--workers", type=int, default=4)
+    args = ap.parse_args()
+    files = [str(f) for _, f in _sim_files(args.files)]
+    with ProcessPoolExecutor(args.workers) as ex:
+        for c in ex.map(process, files):
+            print(c, flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
