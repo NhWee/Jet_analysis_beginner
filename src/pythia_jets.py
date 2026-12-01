@@ -1,7 +1,7 @@
 """Pythia 8 jets for generator-level studies: charged constituents + hard-parton flavour, saved.
 
 ``validate_eec_pythia.py`` produces EEC tables. The follow-up studies of
-docs/mod_response_model.md need the *particles* instead, so that the particle threshold, the
+docs/mod_unfolding_followups.md need the *particles* instead, so that the particle threshold, the
 quark/gluon tag and a detector model can be applied afterwards without generating again:
 
 * every selected jet is stored with its pT, eta, phi, event weight and a hard-parton tag;

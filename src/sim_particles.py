@@ -1,7 +1,7 @@
 """Extract the charged particles of every MOD SIM jet once, for the generator/detector studies.
 
 ``unfold_mod.py`` turns each SIM file into histograms straight away. The studies of
-docs/mod_response_model.md need the particles themselves (other thresholds, quark/gluon tags,
+docs/mod_unfolding_followups.md need the particles themselves (other thresholds, quark/gluon tags,
 a detector model fitted to gen <-> reco), so this script stores, per SIM file:
 
 * per jet: reco JEC-corrected pT, matched GEN-jet pT, weight, hard-parton PDG id (``hard_pid``,

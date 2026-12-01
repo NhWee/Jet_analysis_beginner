@@ -75,3 +75,7 @@ Thumbs.db
 logs/
 wandb/
 runs/
+# Follow-ups to the unfolding, referenced from docs/mod_unfolding_followups.md
+!results/figures/eec_halfrise_study.png
+!results/figures/eec_mod2011_2201_07800.png
+!results/figures/eec_mod2011_response_model*.png
