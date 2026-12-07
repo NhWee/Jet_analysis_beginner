@@ -79,3 +79,5 @@ runs/
 !results/figures/eec_halfrise_study.png
 !results/figures/eec_mod2011_2201_07800.png
 !results/figures/eec_mod2011_response_model*.png
+# per-seed Pythia 8 charged tables' figures (mod2011_ch1_s*): regenerated inputs of unfold_mod.py, not referenced by docs
+results/figures/eec_pythia_*_mod2011_ch1_s*.png
