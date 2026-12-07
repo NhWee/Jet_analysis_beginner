@@ -174,7 +174,8 @@ Samples:
   are partons after the shower (including MPI), about 12 per jet with pT > 1 GeV, against 33
   hadrons.
 - Charged particles pT > 1 GeV except in the hadronisation test (all particles).
-- Errors: Poisson jet bootstrap, 40 replicas.
+- Errors: Poisson bootstrap, 40 replicas. The tables of this page come from the first run, which
+  resampled jets. The default is now resampling events; §3a shows that the errors are the same.
 
 ![generator level](../results/figures/eec_e3c_generator.png)
 
@@ -237,11 +238,63 @@ to 0.65 over the bins (6% untagged).
   - Caveat: the parton level has only about 12 particles per jet, and its slope is not a clean
     "perturbative" reference at pT > 1 GeV.
 
-**Statistical caution.** The jet bootstrap treats the two jets of an event as independent. The
-same Pythia 8 settings give a charged-particle slope of 0.169 ± 0.0035 (nominal, 8 runs) and
-0.146 ± 0.009 (the 2 all-particle runs, charged subset) at 700–1000 GeV. That is 2.4σ apart. The
-slope errors of Pythia 8 are probably **underestimated, perhaps by up to a factor of 2** (the pT-hat
-bias weights and event correlations are not in the bootstrap).
+### 3a. Are the statistical errors right? Event vs jet bootstrap (2026-12-07)
+
+The first version of this page resampled **jets**. In MOD the two leading jets of an event are
+both stored. Jets that share an event with another selected jet are 54% of the data, 91% of SIM
+and 81% of Pythia 8. A jet bootstrap would underestimate the errors if those jets were
+correlated.
+
+**What was done**
+- The event bootstrap is now the default (`--bootstrap event`): one Poisson(1) weight per event,
+  shared by its jets. The event key is (fn, rn, lbn, evn) in MOD (stored by `sim_particles.py`)
+  and `jet_event` in Pythia 8.
+  - Only 0–4 events per SIM slice, out of 10⁴–10⁵, have the same key in two files. Resampling
+    file by file is therefore enough.
+- `--bootstrap jet` reproduces the first version bit for bit.
+- Both modes were run with 200 replicas (`--n-boot 200`). The error on an error is then 5%
+  instead of 11%.
+- `--compare-bootstraps` compares 24 quantities × 4 pT bins: the region values and slopes of
+  every table on this page (generator, hadronisation, detector, response model, data).
+
+**Result: the event bootstrap gives the same errors.**
+
+| replicas | geometric mean of error(event) / error(jet), 96 entries | spread of ln(ratio) | spread expected from the replicas alone |
+|---|---|---|---|
+| 40 | 0.991 ± 0.017 | 0.172 | 0.160 |
+| 200 | **0.995 ± 0.007** | 0.071 | 0.071 |
+
+- No entry differs beyond the noise of the error estimate.
+- Why: the two jets are back-to-back, and each jet's correlator is normalised by its own pT.
+  Their histograms are nearly independent. The pT-hat bias weights are in both bootstraps (each
+  replica weight multiplies the event weight).
+- The slope central values move by ≤ 0.0025 between the two modes. That is well inside the
+  errors, and it comes only from the fit weights (1/σ² per bin, from the bootstrap).
+
+**Are the errors calibrated at all?** Each of the 8 nominal and 4 CR-off Pythia 8 runs is an
+independent sample with its own bootstrap error. The spread of the per-run slopes and ratios
+around their weighted mean should give χ²/ndf ≈ 1.
+
+| (200 replicas) | slope, χ²/ndf per pT bin | ratio 0.05–0.4, χ²/ndf per pT bin | total |
+|---|---|---|---|
+| Pythia 8 nominal, 8 runs (ndf 7) | 0.23 / 0.33 / 1.33 / 0.50 | 1.65 / 1.62 / 0.52 / 0.31 | 45.4 / 56 |
+| Pythia 8 CR off, 4 runs (ndf 3) | 4.93 / 0.56 / 0.72 / 1.00 | 0.30 / 0.22 / 1.12 / 1.77 | 31.8 / 24 |
+
+- Together: 77.2 / 80, so the bootstrap errors describe the run-to-run spread.
+- The slope and the ratio of one run are correlated, so the total is not a strict χ².
+- One outlier: the CR-off slope at 375–450 GeV (χ² 14.8 for ndf 3, p ≈ 0.002), among 16
+  entries.
+
+**The 2.4σ case of the first version is not a sign of underestimated errors.**
+- The first version noted that the same Pythia 8 settings give a charged-particle slope of
+  0.169 ± 0.0035 (nominal, 8 runs) and 0.146 ± 0.009 (the 2 all-particle runs, charged subset)
+  at 700–1000 GeV. It suggested that the errors might be too small by up to a factor of 2.
+- With the event bootstrap and 200 replicas, the pulls are −0.25 / +1.13 / −0.28 / **−2.55**
+  over the four pT bins.
+- One pull of that size among four has a probability of about 4%. The run-to-run test above
+  shows no general underestimate.
+- **The earlier "up to a factor of 2" is withdrawn.** The statistical errors are right within
+  about 10%.
 
 ## 4. Detector effects (MOD SIM, GEANT4)
 
@@ -440,8 +493,6 @@ model's own error is assumed.
 
 **What else is needed before an extraction**
 - A 2D unfolding of E2C and E3C (or of the ratio with its slope), with closure on the slope.
-- Event-level bootstrap for the errors. Jets of one event are correlated and pT-hat bias weights
-  inflate the variance; §3 suggests the present slope errors are too small.
 - More Pythia 8 statistics, and Herwig/Sherpa if they can be made available, for the hadronisation
   and response terms.
 - The highest pT bin of the data (slope 0.206 ± 0.005 vs SIM-reco 0.186).
@@ -454,8 +505,8 @@ model's own error is assumed.
 - The simplified detector model's validity for the ratio rests on the SIM comparison (−0.6% in
   0.05–0.4). Its non-closure is assumed to cancel between generators.
 - Only charged particles. The CMS measurement uses all particles.
-- Statistical errors from a jet bootstrap (40 replicas). Event correlations and weight
-  fluctuations are not included (§3).
+- Statistical errors: event bootstrap (40 replicas; the tables are from the jet bootstrap, which
+  gives the same errors, §3a). Calibrated against the spread of independent Pythia 8 runs.
 - Hadronisation off in Pythia 8 keeps MPI partons. The parton level has about 12 particles per
   jet.
 - The fit range 0.05–0.4 was chosen before looking at the results. It was not optimised and
@@ -484,6 +535,9 @@ python src/e3c_feasibility.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800
     --p8cr data/interim/pythia_jets/croff_s32*.npz \
     --had data/interim/pythia_jets/allp_had_s*.npz --nohad data/interim/pythia_jets/allp_nohad_s*.npz \
     --data-files 3 --workers 3
+# §3a: the same with --bootstrap jet, and both with --n-boot 200, then
+python src/e3c_feasibility.py --compare-bootstraps              # 40 replicas
+python src/e3c_feasibility.py --n-boot 200 --compare-bootstraps # 200 replicas
 ```
 
 - Timings in this container (4 cores): the all-particle Pythia runs take about 4–5 min each,

@@ -457,7 +457,46 @@ def compare_bootstraps(tag=""):
           f" ± {summ['geometric_mean_err']:.3f}; spread of ln(ratio) {summ['spread_of_ln_ratio']:.3f}"
           f" (expected from {N_BOOT} replicas alone: {summ['expected_spread_from_n_boot']:.3f})")
     out["summary"] = summ
+    out["run_to_run"] = run_to_run_check()
     _dump(out, f"e3c_bootstrap_comparison{tag}.json")
+    return out
+
+
+def run_to_run_check():
+    """Are the bootstrap errors right? Spread of independent Pythia 8 runs vs their errors.
+
+    Each nominal (and CR-off) run is an independent sample with its own event-bootstrap error.
+    chi2 / ndf of the per-run slopes and region-0.05-0.4 ratios around their weighted mean
+    should be about 1 if the errors are right.
+    """
+    out = {}
+    d = CACHE / (f"eventboot" if N_BOOT == 40 else f"eventboot{N_BOOT}")
+    for lab, pat in (("Pythia 8 nominal", "p8_nominal_s*.npz"), ("Pythia 8 CR off", "p8_croff_s*.npz")):
+        files = sorted(d.glob(pat))
+        if len(files) < 2:
+            continue
+        sl, rv = [], []
+        for f in files:
+            a = merge([f])["gen_g"]
+            sl.append(val_err(slope(ratio(a))))
+            rv.append(region_stats(ratio(a)))
+        res = {}
+        for q, vals in (("slope", [(v, e) for v, e in sl]),
+                        ("ratio 0.05-0.4", [(v[:, 2], e[:, 2]) for v, e in rv])):
+            v = np.array([x[0] for x in vals])
+            e = np.array([x[1] for x in vals])
+            w = 1 / e**2
+            m = (w * v).sum(0) / w.sum(0)
+            chi2 = (((v - m) / e) ** 2).sum(0)
+            res[q] = {"chi2": chi2, "ndf": len(files) - 1, "chi2_ndf": chi2 / (len(files) - 1)}
+        tot = sum(res[q]["chi2"].sum() for q in res)
+        ndf = sum(res[q]["ndf"] * NPT for q in res)
+        res["total_chi2_ndf"] = (float(tot), int(ndf))
+        out[lab] = res
+        print(f"  run-to-run ({len(files)} independent runs, {lab}): chi2/ndf per pT bin, slope "
+              + " ".join(f"{x:.2f}" for x in res["slope"]["chi2_ndf"]) + "; ratio 0.05-0.4 "
+              + " ".join(f"{x:.2f}" for x in res["ratio 0.05-0.4"]["chi2_ndf"])
+              + f"; total {tot:.1f} / {ndf}")
     return out
 
 

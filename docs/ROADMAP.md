@@ -60,6 +60,7 @@ E3C/E2C 타당성 점검 ✅ [e3c_feasibility.md](e3c_feasibility.md) (α_s 추�
 - jet pT 정규화(CMS 방식)로 하면 검출기 보정 9–15%, 응답 의존 2–3% → charged 측정에는 ΣpT 정규화가 유리. 이론이 그 정규화·track 으로 계산 가능한지가 교수님과 상의할 점
 - 생성기: 기울기가 pT 와 함께 감소, 쿼크·글루온 jet 각각 안에서 15–16% (1-loop running 8.5% 보다 큼, 정성적 일치만). 데이터 최고 pT bin 기울기 0.206 ± 0.005 vs SIM-reco 0.186 (통계만, 추적 필요)
 - 공개 EEC 라이브러리(pkomiske `eec` 0.2.0, Cython 재생성 후 빌드)와 교차 검증: N = 2, 3 모두 jet 단위 ≤ 7e-15, 합 ≤ 1.1e-13 로 일치. contact 항이 섭동 영역 비율의 25–45%, 빼면 기울기 25–36% 변화 → 이론 규약 일치 필수
+- 통계 오차를 event 단위 bootstrap 으로 재계산 (기본값으로 변경): jet 단위와 오차 비 0.995 ± 0.007 (96 항목, 200 replica) → 같은 event 두 jet 의 상관은 무시 가능. 독립 Pythia 8 run 12개의 퍼짐으로 오차 검증 χ²/ndf 77/80. 이전의 "기울기 오차 최대 2배 과소평가" 우려는 철회 (2.4σ 는 4 bin 중 하나, 우연 확률 약 4%)
 - 판단: 비율 값은 bin-by-bin 보정으로 충분, 기울기는 2D unfolding + 기울기 closure 가 다음 단계
 
 다음 할 일 (E3C): 이론 예측 조건 상의 (7 TeV, R = 0.5, charged, ΣpT 정규화, contact 항, pT 구간), E2C·E3C 2D unfolding 과 기울기 closure, event 단위 bootstrap.
