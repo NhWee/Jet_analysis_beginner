@@ -38,6 +38,11 @@ results/**
 !results/figures/eec_mod2011_sim_shapes.png
 !results/figures/eec_mod2011_sim_neutral_hadrons.png
 !results/figures/eec_mod2011_sim_pt_slices.png
+# Unfolding figures, referenced from docs/mod_unfolding_results.md
+!results/figures/eec_mod2011_unfolded_charged.png
+!results/figures/eec_mod2011_unfolded_halfrise.png
+!results/figures/eec_mod2011_unfolding_validation.png
+!results/figures/eec_mod2011_unfolding_uncertainties.png
 
 # ---- Notebooks: commit source, not outputs ----
 .ipynb_checkpoints/
@@ -70,3 +75,9 @@ Thumbs.db
 logs/
 wandb/
 runs/
+# Follow-ups to the unfolding, referenced from docs/mod_unfolding_followups.md
+!results/figures/eec_halfrise_study.png
+!results/figures/eec_mod2011_2201_07800.png
+!results/figures/eec_mod2011_response_model*.png
+# per-seed Pythia 8 charged tables' figures (mod2011_ch1_s*): regenerated inputs of unfold_mod.py, not referenced by docs
+results/figures/eec_pythia_*_mod2011_ch1_s*.png
