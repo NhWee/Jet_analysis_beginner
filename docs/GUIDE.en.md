@@ -633,10 +633,45 @@ A single 200k-event Pythia run is killed at 15 GB of memory. That is why there a
 **Pass criteria:** closure mean bias ≤ 0.2%; half-rise 2.84 / 2.79 / 2.75 / 2.47 GeV.
 
 **Interpretation caveats**:
-- Pythia 6 is the only generator with detector simulation in MOD, so the **model dependence of
-  the response itself is not evaluated.**
+- Pythia 6 is the only generator with detector simulation in MOD. The **model dependence of
+  the response** is therefore estimated with a simplified detector model, below (8-1). That
+  is not a second full simulation.
 - JES ±3% and JER +10% are not 2011-specific CMS values.
 - The result is a unit-area shape per pT bin, not a per-jet normalisation.
+
+### 8-1. Follow-ups: why the half-rise falls, the arXiv:2201.07800 selection, the response model
+
+```bash
+python src/sim_particles.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 \
+    SIM1400:2 SIM1800:2 --workers 2                      # charged particles per SIM jet
+for i in 0 1 2 3 4 5 6 7; do s=$((220000 + 100 * i))     # Pythia 8 jets with parton tag
+  python src/pythia_jets.py --n-events 50000 --seed $s --tag nominal_s$s; done
+for i in 0 1 2 3; do s=$((320000 + 100 * i))
+  python src/pythia_jets.py --n-events 50000 --seed $s --tag croff_s$s \
+      --set "ColourReconnection:reconnect = off"; done
+python src/halfrise_study.py --pythia data/interim/pythia_jets/nominal_s22*.npz \
+    --sim-files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 SIM1400:2 SIM1800:2
+python src/compare_2201_07800.py --data-files 3
+python src/response_model.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 \
+    SIM1400:2 SIM1800:2 --p8 data/interim/pythia_jets/nominal_s22*.npz \
+    --p8cr data/interim/pythia_jets/croff_s32*.npz --workers 2   # about 1.5 h
+```
+
+What they show ([mod_unfolding_followups.md](mod_unfolding_followups.md)):
+- **The half-rise falls with pT because of the quark/gluon mix.** Gluon jets have about twice the
+  half-rise of quark jets, and the gluon fraction falls with pT. With the mix fixed, the ratio is
+  about 1 in both generators. The 1 GeV particle threshold does not matter (≤ 0.004).
+- **arXiv:2201.07800 published no numbers.** Only statements in its text can be compared
+  (R_L² below the transition, transition near 10⁻²). Their normaliser (jet pT²) gives 23% more
+  weight below R_L = 0.01 than ours. Do not compare shapes across normalisers.
+- **Response model:** an efficiency × resolution × fake model, measured on SIM and calibrated so
+  that it reproduces SIM when measured the same way. It reproduces GEANT4 to 2–8% in region
+  means. Applied to Pythia 8 it gives 2.6–4.6% at small angle and 0.105 on the half-rise ratio,
+  which becomes 0.868 ± 0.036 ± 0.111.
+
+**Lesson worth keeping:** a quantity measured through a matching (efficiency, residual) is not
+the true quantity. A model that applies it and is then measured again counts the matching
+artefacts twice. Check a parametrised model by measuring its own output the same way.
 
 ---
 
@@ -646,7 +681,7 @@ With seed 12345 these numbers must agree. If any differs, the environment or the
 
 | step | command | numbers to check |
 |---|---|---|
-| 1 | `pytest -q tests` | `88 passed` |
+| 1 | `pytest -q tests` | `107 passed` |
 | 4 | `tier_analyses.py --n-events 2000` | jets 3237, n 4.85, R₃₂ 0.151, ⟨n_const⟩ 14.8, trimming −18.8% |
 | 5 | `validate_eec_pythia.py --n-events 2000` | 1785 jets, ⟨pT⟩ 139.2, ⟨n_const⟩ 26.8, peak 0.102 |
 | 5 | `... --n-events 10000 --compare-hadronisation` | 9129 jets, shape ratios 1.19 / 0.28 |

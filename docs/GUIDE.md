@@ -603,9 +603,41 @@ python src/unfold_mod.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SI
 
 **통과 기준:** closure 평균 편향 ≤ 0.2%, half-rise 2.84 / 2.79 / 2.75 / 2.47 GeV.
 
-**해석할 때 주의.** 검출기 시뮬레이션된 생성기가 Pythia 6 하나뿐이라 **응답 자체의 모형 의존성은
-평가하지 못한다.** JES ±3%, JER +10% 는 2011 고유 CMS 값이 아니다. 결과는 jet 당 정규화가 아니라
-pT 구간별 단위 면적 모양이다.
+**해석할 때 주의.** 검출기 시뮬레이션된 생성기가 Pythia 6 하나뿐이라 **응답의 모형 의존성**은
+아래 8-1 의 간이 검출기 모형으로만 추정한다 (두 번째 완전 시뮬레이션이 아니다). JES ±3%, JER +10% 는
+2011 고유 CMS 값이 아니다. 결과는 jet 당 정규화가 아니라 pT 구간별 단위 면적 모양이다.
+
+### 8-1. 후속: half-rise 가 줄어드는 이유, arXiv:2201.07800 조건, 응답 모형
+
+```bash
+python src/sim_particles.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 \
+    SIM1400:2 SIM1800:2 --workers 2                      # SIM jet 별 charged 입자
+for i in 0 1 2 3 4 5 6 7; do s=$((220000 + 100 * i))     # parton 태그가 있는 Pythia 8 jet
+  python src/pythia_jets.py --n-events 50000 --seed $s --tag nominal_s$s; done
+for i in 0 1 2 3; do s=$((320000 + 100 * i))
+  python src/pythia_jets.py --n-events 50000 --seed $s --tag croff_s$s \
+      --set "ColourReconnection:reconnect = off"; done
+python src/halfrise_study.py --pythia data/interim/pythia_jets/nominal_s22*.npz \
+    --sim-files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 SIM1400:2 SIM1800:2
+python src/compare_2201_07800.py --data-files 3
+python src/response_model.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 \
+    SIM1400:2 SIM1800:2 --p8 data/interim/pythia_jets/nominal_s22*.npz \
+    --p8cr data/interim/pythia_jets/croff_s32*.npz --workers 2   # 약 1.5 시간
+```
+
+무엇을 보여 주나 ([mod_unfolding_followups.md](mod_unfolding_followups.md)):
+- **half-rise 가 pT 에 따라 줄어드는 것은 쿼크/글루온 비율 때문이다.** 글루온 jet 의 half-rise 가
+  쿼크 jet 의 약 2배이고, 글루온 비율이 pT 와 함께 줄어든다. 비율을 고정하면 두 생성기 모두 비가
+  약 1 이 된다. 1 GeV 입자 문턱은 상관없다 (≤ 0.004).
+- **arXiv:2201.07800 은 수치를 공개하지 않았다.** 본문에 글로 적힌 것(전이 아래 R_L², 전이
+  ~10⁻²)만 비교할 수 있다. 그들의 정규화(jet pT²)는 우리 것보다 R_L < 0.01 에 23% 많은 가중치를
+  준다. 정규화가 다른 모양끼리 비교하지 말 것.
+- **응답 모형:** 효율 × 분해능 × fake 모형을 SIM 에서 재고, 같은 방식으로 다시 재면 SIM 이 나오도록
+  보정한다. 영역 평균으로 GEANT4 를 2–8% 안에서 재현한다. Pythia 8 에 적용하면 작은 각도 2.6–4.6%,
+  half-rise 비 0.105 의 체계 오차가 나오고, 비는 0.868 ± 0.036 ± 0.111 이 된다.
+
+**남길 교훈:** 매칭을 거쳐 잰 양(효율, 잔차)은 참값이 아니다. 그것을 적용한 모형을 다시 같은
+방식으로 재면 매칭의 부산물을 두 번 센다. 매개변수 모형은 자기 출력을 같은 방식으로 재서 확인한다.
 
 ---
 
@@ -615,7 +647,7 @@ seed 12345 로 돌렸을 때 반드시 같아야 하는 숫자다. 하나라도 
 
 | 단계 | 명령 | 확인할 숫자 |
 |---|---|---|
-| 1 | `pytest -q tests` | `88 passed` |
+| 1 | `pytest -q tests` | `107 passed` |
 | 4 | `tier_analyses.py --n-events 2000` | jets 3237, n 4.85, R₃₂ 0.151, ⟨n_const⟩ 14.8, trimming −18.8% |
 | 5 | `validate_eec_pythia.py --n-events 2000` | 1785 jets, ⟨pT⟩ 139.2, ⟨n_const⟩ 26.8, peak 0.102 |
 | 5 | `... --n-events 10000 --compare-hadronisation` | 9129 jets, 모양 비 1.19 / 0.28 |

@@ -20,7 +20,14 @@ answers three questions left open there.
     transition, and the transition near R_L ~ 10⁻².
   - Their normaliser (jet pT²) puts 23% more weight below R_L = 0.01 than ours (Σ pT of the
     selected particles).
-- (3) See [section 3](#3-response-model-dependence).
+- (3) **The response-model uncertainty is large for the half-rise but small for the shape.**
+  - A simplified detector model is measured on the SIM jets and validated against GEANT4. It is
+    then applied to Pythia 8 and the data are unfolded again with that response.
+  - The resulting term is 2.6–4.6% at R_L < 0.01, ≤ 1.5% at 0.01–0.1, and 1.4–3.6% at
+    0.1–0.5. On the half-rise it is up to 0.14 GeV, and 0.105 on the 700–1000 / 375–450 ratio.
+  - Conclusions: the fixed R_L·pT scale is **kept**. The ratio is 0.868 ± 0.036 ± 0.111, against
+    1.92 for a fixed angle. The small-angle excess over Pythia 8 keeps its size (17–21%), but its
+    significance falls from 2.0–3.5σ to 1.8–2.6σ per pT bin.
 
 ```bash
 # inputs: the 27 SIM files and 3 data files of mod_unfolding_results.md
@@ -198,4 +205,183 @@ uncorrected pT), detector level, 50 log bins in 10⁻³–1. Shapes are unit are
 
 ## 3. Response-model dependence
 
-(filled in below)
+The nominal response is Pythia 6 Z2 + CMS GEANT4, the only simulated generator in MOD. CMS
+(arXiv:2402.13864) names the generator dependence of the response as its largest uncertainty
+(2–10%) and evaluates it by unfolding again with other generators. That needs a second simulated
+generator. Here one is built: a **simplified detector model** measured on the same SIM jets
+(`jeteec.detmodel`, driver `response_model.py`) and applied to Pythia 8.
+
+### The simplified model
+It is measured from charged GEN particles (pT > 0.5 GeV) and charged reco PFCs after CHS
+(pT > 0.3 GeV) of the 27 SIM files, with the matching of the unfolding (same charge, ΔR < 0.05,
+closest pT), and cross-section weights.
+
+| ingredient | parametrisation |
+|---|---|
+| efficiency | ε(pT_gen, ΔR_nn, n₀.₀₁, GEN-jet pT bin). ΔR_nn is the distance to the nearest other charged GEN particle. n₀.₀₁ is the number of them within ΔR < 0.01. 13 × 12 × 6 × 6 cells, coarser cells below 30 particles |
+| calibration | ε and the fake rate are scaled until the model's own output, measured with the same matching, gives the SIM tables. Converged in 3 iterations: measured ε for pT > 16 GeV, ΔR_nn < 0.003 is 0.666 (SIM) vs 0.667 (model), and fakes per jet are 2.081 vs 2.081 |
+| resolution | joint residuals (ln pT ratio, angular shift towards and across the nearest neighbour), resampled in the same (pT, ΔR_nn, coarse n₀.₀₁) cell. The residual partner is the angularly closest reco particle |
+| fakes | Poisson per jet, mean per GEN-jet bin. Each fake is drawn from the measured fakes: 52% had a reco neighbour within 0.05 and are placed next to a modelled particle of similar pT, the rest relative to the jet axis |
+| jet pT (Pythia 8 only) | reco/GEN jet-pT ratio drawn from the SIM jets in the same GEN-pT pool. Jets below 450 GeV use the 450–550 pool, because SIM jets with GEN pT < 450 GeV are biased by the reco > 375 GeV cut |
+
+**Measured detector features** (SIM, cross-section weighted):
+- Efficiency for isolated tracks rises from 0.79 (0.5–1 GeV) to 0.97 (> 16 GeV).
+- With a neighbour within ΔR < 0.002, it falls with pT, to 0.63 above 48 GeV.
+- At pT > 16 GeV and ΔR_nn < 0.003, it falls with the number of neighbours within 0.01:
+  0.75 / 0.68 / 0.62 / 0.56 / 0.48 for 1 / 2 / 3 / 4–5 / ≥ 6.
+- About 2.1 fakes per jet above 1 GeV (12.5% of reco tracks, 6.4% of their pT).
+
+**How the model got here: three findings, each from a failed validation**
+1. With ε(pT, ΔR_nn) only, R_L < 0.01 was 1.38 × SIM-reco in the top bin. The efficiency
+   depends on the local density at fixed ΔR_nn (above), which was then added.
+   - Losses of a close pair are nearly independent: at ΔR < 0.002 (SIM1000), both survive
+     with probability 0.27 against 0.25 for independent losses.
+2. **The measured efficiency is not a true efficiency.** Closest-pT matching within 0.05 also
+   finds accidental partners. A model that applies the measured ε and is then measured the same
+   way counts them twice. For pT > 16 GeV, ΔR_nn < 0.003 that gave 0.630 against 0.504 in SIM
+   (one file). Hence the calibration.
+3. **Crosswise matches.** For two close tracks, closest-pT matching can pair them crosswise.
+   The residual is then about the size of the pair separation, while the reco pair keeps its
+   separation. Resampling such residuals independently destroyed close pairs: a dip to 0.82 at
+   R_L ≈ 0.005–0.01.
+   - Residuals are now taken to the angularly closest partner, in the frame of the nearest
+     neighbour. On two test files the dip went from 0.82–0.84 to 0.91–0.97 before calibration.
+
+### Validation: the model on SIM-gen against SIM-reco (same jets)
+
+![response model](../results/figures/eec_mod2011_response_model.png)
+
+Panel (a). Model / SIM-reco, charged EEC pT > 1 GeV, mean over bins (reco pT bins
+375–450 / 450–550 / 550–700 / 700–1000):
+
+| | R_L < 0.01 | 0.01–0.1 | 0.1–0.5 |
+|---|---|---|---|
+| no detector (SIM-gen / SIM-reco) | 1.94 / 2.23 / 2.57 / 3.19 | 1.00 / 0.98 / 0.94 / 0.88 | 0.89 / 0.86 / 0.82 / 0.77 |
+| **model (calibrated)** | **0.97 / 0.94 / 0.96 / 1.01** | **0.98 / 0.98 / 0.99 / 0.99** | **1.06 / 1.07 / 1.08 / 1.08** |
+| not calibrated | 1.04 / 1.03 / 1.07 / 1.15 | 0.99 / 0.99 / 0.99 / 0.99 | 1.04 / 1.04 / 1.04 / 1.03 |
+| without fakes | 0.96 / 0.95 / 0.98 / 1.05 | 1.03 / 1.03 / 1.03 / 1.03 | 0.98 / 0.98 / 0.98 / 0.98 |
+| without smearing | 1.19 / 1.19 / 1.21 / 1.35 | 0.97 / 0.97 / 0.97 / 0.96 | 1.04 / 1.05 / 1.05 / 1.05 |
+| ε(pT) only | 1.23 / 1.36 / 1.51 / 1.79 | 0.97 / 0.97 / 0.97 / 0.95 | 1.04 / 1.02 / 0.99 / 0.94 |
+
+- **Reproduced:** the detector effect itself (a factor of 2–3 at small angle) is reproduced to
+  6% or better in the region means at R_L < 0.01, to 2% at 0.01–0.1 and to 8% at 0.1–0.5.
+- **Not reproduced, bin by bin** (panel a):
+  - The model is 13–17% low at R_L ≈ 0.005–0.01, just where the half-rise sits.
+  - It is up to 15–20% high at R_L ≈ 1.5–3 × 10⁻³.
+  - It is 10–25% high above R_L ≈ 0.3, where fakes far from other tracks dominate.
+  - These deviations average out in the region means. They do not average out for the half-rise.
+- **Consequence:** the simplified model **cannot replace GEANT4**. The data unfolded with
+  Pythia 6 + model instead of Pythia 6 + GEANT4 change by +3 to +8% at R_L < 0.01 and −6 to −8%
+  at 0.1–0.5. The half-rise ratio moves from 0.868 to 1.05.
+  - The model is used only for the **difference between generators with the detector model held
+    fixed**: Pythia 8 + model minus Pythia 6 + model. To first order its own errors cancel in
+    that difference.
+  - That they cancel is an **assumption**. It cannot be tested here, because there is no second
+    GEANT4 generator.
+
+### Second responses and the re-unfolding
+Responses are built exactly as in `unfold_mod.py` (pair level, same binning, 20 sub-samples):
+- **Pythia 6 + model:** the 27 SIM files, with the real SIM reco jet pT.
+- **Pythia 8 + model:** 8 × 50k events, nominal Monash settings.
+- **Pythia 8 CR off + model:** 4 × 50k events with `ColourReconnection:reconnect = off`, as a
+  hadronisation-side variation.
+
+**Iterations.** The CMS stopping rule chooses n = 3 for all three model responses (χ²(n = 2) = 285 /
+634 / 740 for 200 bins) and n = 2 for the nominal. To compare like with like, the term uses
+n = 2 for all. The n = 3 results are listed below.
+
+**Prior.** At n = 2 the result still depends on the prior (stress test in
+mod_unfolding_results.md). The raw Pythia 8 truth also carries its statistical noise: the
+truth half-rise of the CR-off sample is not monotonic (2.87 GeV at 550–700, 2.94 GeV at 700–1000).
+- The prior dependence is already a separate systematic. The term therefore uses the Pythia 8
+  responses with the Pythia 6 + model prior, so that **only the response changes**.
+
+| data unfolded with (n = 2) | half-rise R_L·⟨pT⟩ [GeV] | ratio 700–1000 / 375–450 |
+|---|---|---|
+| Pythia 6 + GEANT4 (nominal) | 2.844 / 2.785 / 2.749 / 2.468 | 0.868 |
+| Pythia 6 + model | 2.573 / 2.544 / 2.504 / 2.707 | 1.052 |
+| Pythia 8 + model, its own prior | 2.680 / 2.586 / 2.666 / 2.789 | 1.040 |
+| Pythia 8 CR off + model, its own prior | 2.760 / 2.546 / 2.564 / 2.573 | 0.932 |
+| **Pythia 8 + model, Pythia 6 + model prior** | 2.622 / 2.586 / 2.569 / 2.823 | 1.077 |
+| **Pythia 8 CR off + model, Pythia 6 + model prior** | 2.712 / 2.529 / 2.601 / 2.570 | 0.948 |
+| n = 3 (rule), own prior: Pythia 6 / Pythia 8 / CR off + model | – | 1.076 / 1.069 / 0.929 |
+
+**Response-model term = envelope of |(Pythia 8 variant + model) − (Pythia 6 + model)|**, common
+prior, n = 2:
+
+| | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| Pythia 8: shape shift R_L < 0.01 / 0.01–0.1 / 0.1–0.5 | −4.2 / −0.6 / +2.3% | −2.6 / −0.0 / +1.5% | −0.5 / −0.4 / +1.1% | −2.0 / −1.5 / +3.2% |
+| CR off: shape shift | −0.8 / −0.1 / +1.9% | −0.4 / −0.4 / +1.5% | +0.5 / −1.1 / +0.6% | −2.6 / −0.7 / +3.0% |
+| **term, mean \|shift\|/shape** (smoothed) | 4.6 / 1.0 / 2.3% | 2.6 / 0.4 / 1.6% | 2.6 / 1.0 / 1.4% | 3.7 / 1.5 / 3.6% |
+| half-rise shift Pythia 8 / CR off [GeV] | +0.049 / +0.139 | +0.042 / −0.015 | +0.065 / +0.097 | +0.116 / −0.137 |
+| **term on the half-rise [GeV]** | **0.139** | **0.042** | **0.097** | **0.137** |
+| statistical noise of the Pythia 8 / CR-off response [GeV] | 0.023 / 0.048 | 0.027 / 0.042 | 0.028 / 0.048 | 0.045 / 0.098 |
+
+- **Smoothing.** Per R_L bin, the ratio of the two unfolded shapes is smoothed with the degree-4
+  polynomial of the stress test (`smooth_ratio`), weighted by the response-resampling error of
+  the Pythia 8 response.
+  - The raw per-bin |difference| also contains that noise. It gives 4.1–6.3% at R_L < 0.01 and is
+    kept in `results/tables/response_model_combined.json` as an upper bound.
+- **On the ratio.** The shift is +0.025 ± 0.020 for Pythia 8 and **−0.105 ± 0.045** for CR off
+  (± the statistical noise of that response, from 50 resamples of its 20 sub-samples). The term
+  is **0.105**.
+  - The CR-off shift is 2.3 times its noise. Part of it may still be statistical: CR off has
+    only 4 × 50k events.
+- **Why the half-rise reacts so strongly.** The shapes move by at most 5% in any region, but the
+  half-rise moves by up to 0.14 GeV (5%). The half-rise is where the rising edge crosses half of
+  the maximum. A few-% tilt of the edge moves that crossing by a comparable fraction, and the
+  ratio of two such crossings doubles the effect.
+
+### Effect on the results
+
+| | before | **with the response-model term** |
+|---|---|---|
+| half-rise R_L·⟨pT⟩ [GeV] (± stat ± syst) | 2.84 ± 0.02 ± 0.10 / 2.79 ± 0.02 ± 0.05 / 2.75 ± 0.04 ± 0.09 / 2.47 ± 0.10 ± 0.07 | 2.84 ± 0.02 ± **0.17** / 2.79 ± 0.02 ± **0.07** / 2.75 ± 0.04 ± **0.13** / 2.47 ± 0.10 ± **0.16** |
+| ratio 700–1000 / 375–450 | 0.868 ± 0.036 ± 0.036 | 0.868 ± 0.036 ± **0.111** |
+| unfolded / Pythia 8, R_L < 0.01 | 1.21 ± 0.06 / 1.17 ± 0.07 / 1.18 ± 0.08 / 1.20 ± 0.10 | 1.21 ± 0.08 / 1.17 ± 0.07 / 1.18 ± 0.08 / 1.20 ± 0.11 |
+
+**Do the conclusions hold?**
+- **The fixed R_L·pT scale: kept.** 0.868 ± 0.117 (total) against 1.92 for a fixed angle is 9σ.
+  - The fall below 1 (−0.13 ± 0.12) is now only 1.1σ.
+  - Pythia 6 (0.917) and Pythia 8 (0.889) are within 0.4σ.
+  - The detector-level growth (ratio 1.38) is a detector effect, as before.
+- **17–21% more small-angle weight than Pythia 8.318: the size is kept, the significance is
+  lower.**
+  - Per pT bin, the excess is 2.6 / 2.3 / 2.1 / 1.8σ (it was 3.5 / 2.4 / 2.3 / 2.0σ). With the
+    raw per-bin envelope instead of the smoothed term, the errors are 0.10 / 0.09 / 0.09 / 0.13.
+  - The Pythia 8-like response moves the small-angle region down by 0.5–4%. The direction is
+    toward Pythia 8, but the shift is far smaller than the 17–21%.
+  - The pT bins share most systematics, so their significances cannot be combined as
+    independent.
+- **The agreement with Pythia 6 Z2 at small angle** (0.97–1.00) is unchanged within the larger
+  error.
+
+### Limitations of the simplified model
+- **No dependence on η, on the neighbour's pT or charge, or on pileup** beyond what the SIM
+  average contains. Efficiency depends only on pT, ΔR_nn, n₀.₀₁ and GEN-jet pT.
+- **Losses are independent given the cell.** The correlation of the losses of a close pair
+  (0.27 vs 0.25 at ΔR < 0.002) is not modelled.
+- **Fakes** are resampled as a population. Their correlation with specific tracks is only the
+  near/far split, and their rate depends on GEN-jet pT only, not on the generator's
+  multiplicity.
+- **The model is measured and calibrated on Pythia 6 jets.** Where Pythia 8 populates the cells
+  differently (density, pT), the model follows the cell values. Effects outside the cells do not
+  carry over.
+- **Bin-level non-closure against GEANT4** of up to −17% / +20% near the half-rise and +10–25%
+  above R_L = 0.3. The term assumes that this non-closure cancels in the generator difference.
+- **Only two alternative generator settings** (Pythia 8 Monash, Pythia 8 CR off), with 8 and 4 ×
+  50k events. Their response noise (±0.020 and ±0.045 on the ratio) is comparable to the shifts.
+  Herwig or Sherpa were not available here.
+- **Jet pT for Pythia 8** is smeared with SIM ratios from GEN pT ≥ 450 GeV for all jets below 550 GeV.
+
+### Reproduction
+| check | value |
+|---|---|
+| tests | `python -m pytest -q tests`: 107 passed (88 before this page) |
+| inputs re-made in this container | data: 284059 jets, half-rise 2.94 / 3.25 / 3.67 / 4.57 GeV, data/Pythia 8 0.58 / 0.91 / 1.32. Pythia 8 mod2011: 14785 jets (n_eff 5840), ⟨pT⟩ 447.7. Pythia 8 charged, 4 × 50k: ⟨n⟩ 17.9–18.2 |
+| `unfold_mod.py` | half-rise 2.844 / 2.785 / 2.749 / 2.468 GeV, ratio 0.868 ± 0.036 ± 0.036: identical to mod_unfolding_results.md |
+| `response_model.py` | numbers above (measurement 8 min, calibration 4 × 8 min, validation 10 min, responses and unfolding about 40 min, 3 workers). The nominal χ²(n = 2) here is 112.7, not 107.9, because this script draws its own 100 bootstrap replicas (seed 2026, a different sequence). n = 2 is chosen either way |
+
+Outputs: `results/tables/response_model_summary.json` (validation, unfolding, differences) and
+`results/tables/response_model_combined.json` (the term and the updated numbers).
