@@ -59,9 +59,10 @@ E3C/E2C 타당성 점검 ✅ [e3c_feasibility.md](e3c_feasibility.md) (α_s 추�
 - 다만 α_s 를 담는 **기울기** d(E3C/E2C)/d ln R_L 은 검출기 보정이 기울기의 11–25%, 그 생성기 의존성이 0.7–3.1%, 강입자화가 bin 당 최대 15%
 - jet pT 정규화(CMS 방식)로 하면 검출기 보정 9–15%, 응답 의존 2–3% → charged 측정에는 ΣpT 정규화가 유리. 이론이 그 정규화·track 으로 계산 가능한지가 교수님과 상의할 점
 - 생성기: 기울기가 pT 와 함께 감소, 쿼크·글루온 jet 각각 안에서 15–16% (1-loop running 8.5% 보다 큼, 정성적 일치만). 데이터 최고 pT bin 기울기 0.206 ± 0.005 vs SIM-reco 0.186 (통계만, 추적 필요)
+- 공개 EEC 라이브러리(pkomiske `eec` 0.2.0, Cython 재생성 후 빌드)와 교차 검증: N = 2, 3 모두 jet 단위 ≤ 7e-15, 합 ≤ 1.1e-13 로 일치. contact 항이 섭동 영역 비율의 25–45%, 빼면 기울기 25–36% 변화 → 이론 규약 일치 필수
 - 판단: 비율 값은 bin-by-bin 보정으로 충분, 기울기는 2D unfolding + 기울기 closure 가 다음 단계
 
-다음 할 일 (E3C): 이론 예측 조건 상의 (7 TeV, R = 0.5, charged, ΣpT 정규화, contact 항, pT 구간), E2C·E3C 2D unfolding 과 기울기 closure, event 단위 bootstrap, 공개 EEC 라이브러리와 교차 검증.
+다음 할 일 (E3C): 이론 예측 조건 상의 (7 TeV, R = 0.5, charged, ΣpT 정규화, contact 항, pT 구간), E2C·E3C 2D unfolding 과 기울기 closure, event 단위 bootstrap.
 
 다음 할 일: 데이터에서 q/g 비율을 재는 방법(예: 전방/중앙 jet 비교) 또는 q/g 분리 관측량. Herwig 등 다른 생성기 + 간이 모형으로 응답 envelope 넓히기, 더 많은 Pythia 8 통계(응답 잡음 ±0.02–0.045). jet pT 스펙트럼까지 unfolding 해서 jet 당 절대 정규화. 큰 각도 data/Pythia 6 잔여(1.10–1.16)의 원인.
 
