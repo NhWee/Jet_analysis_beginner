@@ -102,3 +102,25 @@ def test_two_particle_jet_has_only_contact_terms():
     assert h.sum() == pytest.approx(3 * z1 * z2)
     _, h0 = e3c.per_jet_histograms(jet, BINS, contact=False)
     assert h0.sum() == 0
+
+
+# ---------------------------------------------------------------- event-level bootstrap
+def test_event_bootstrap_shares_weights_within_an_event():
+    import e3c_feasibility as E
+
+    # four jets, events (7, 7, 9, 9): one bin, H = 1 per jet, all in pT bin 0
+    nr = E.NR
+    h = np.zeros((4, nr), np.float32)
+    h[:, 10] = 1
+    jb = np.zeros(4, int)
+    lv = {"x": (h, h, np.ones(4), jb, np.ones(4))}
+    ev = E.event_index(np.array([[1, 7], [1, 7], [1, 9], [1, 9]]))
+    assert ev.tolist() == [0, 0, 1, 1]
+    acc = E.accumulate(lv, np.ones(4), seed=5, n_boot=200, event=ev)["x"]
+    # per replica the weight is 2*(p0 + p1): always even, so jets of one event move together
+    assert np.all(acc["W"][:, 0] % 2 == 0)
+    assert acc["W"][0, 0] == 4                         # replica 0 is nominal
+    jet = E.accumulate(lv, np.ones(4), seed=5, n_boot=200)["x"]
+    assert np.any(jet["W"][1:, 0] % 2 == 1)            # jet bootstrap: independent per jet
+    # variance of the summed weight: event bootstrap 2 x 2^2 = 8, jet bootstrap 4
+    assert acc["W"][1:, 0].var() > 1.4 * jet["W"][1:, 0].var()

@@ -20,8 +20,10 @@ Samples (each cached in data/interim/e3c/):
            binned in GEN-jet pT;
   had   -- Pythia 8 with all visible particles, hadronisation on and off (parton level);
   data  -- the CMS 2011A jets, reco, binned in reco-jet pT.
-Statistical errors: Poisson(1) jet bootstrap, N_BOOT replicas, the same replica for every level
-of one jet (so detector corrections of the same jets are paired).
+Statistical errors: Poisson(1) bootstrap, N_BOOT replicas, drawn per **event** (default; the two
+jets of an event share the weight; MOD event key (fn, rn, lbn, evn), Pythia 8 ``jet_event``)
+or per jet (``--bootstrap jet``, the first version of docs/e3c_feasibility.md). The same replica
+is used for every level of one jet, so detector corrections of the same jets are paired.
 
 Usage (inputs: docs/e3c_feasibility.md):
   python src/e3c_feasibility.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 \
@@ -93,13 +95,28 @@ def level_hists(parts, chunk=20000):
             ak.to_numpy(ak.sum(p.pt, axis=1)).astype(float))
 
 
-def accumulate(levels, w, seed, n_boot=N_BOOT, chunk=20000):
+def event_index(key):
+    """Integer event index per jet from an event key (n,) or (n, k): jets of one event share it."""
+    key = np.asarray(key)
+    if key.ndim == 1:
+        key = key[:, None]
+    return np.unique(key, axis=0, return_inverse=True)[1].ravel()
+
+
+def accumulate(levels, w, seed, n_boot=None, chunk=20000, event=None):
     """Bootstrap sums per level: S2, S3 (B, NPT, NR) and the jet-pT-normalised S2j, S3j, W (B, NPT).
 
     ``levels``: name -> (H2, H3, sum pT, pT bin per jet, jet pT for the "_j" normaliser).
     Replica 0 is nominal; 1..n_boot are Poisson(1) replicas, shared by all levels.
+    ``event``: event index per jet (:func:`event_index`). Given, the Poisson weight is drawn
+    per *event* and shared by its jets (event-level bootstrap: the two jets of an event are
+    correlated); ``None`` draws one per jet (jet-level bootstrap, the earlier default).
     """
+    n_boot = N_BOOT if n_boot is None else n_boot     # module value, set by --n-boot
     rng = np.random.default_rng(seed)
+    if event is not None:
+        event = np.asarray(event)
+        ev_rep = rng.poisson(1.0, size=(n_boot, int(event.max()) + 1 if len(event) else 0))
     nb = n_boot + 1
     out = {name: {k: np.zeros((nb, NPT, NR)) for k in ("S2", "S3", "S2j", "S3j")}
            for name in levels}
@@ -109,7 +126,9 @@ def accumulate(levels, w, seed, n_boot=N_BOOT, chunk=20000):
     n = len(w)
     for lo in range(0, n, chunk):
         hi = min(lo + chunk, n)
-        rep = np.vstack([np.ones(hi - lo), rng.poisson(1.0, size=(n_boot, hi - lo))]) * w[lo:hi]
+        draw = (ev_rep[:, event[lo:hi]] if event is not None
+                else rng.poisson(1.0, size=(n_boot, hi - lo)))
+        rep = np.vstack([np.ones(hi - lo), draw]) * w[lo:hi]
         for name, (h2, h3, spt, jb, jpt) in levels.items():
             jbs = jb[lo:hi]
             with np.errstate(divide="ignore", invalid="ignore"):
@@ -167,9 +186,16 @@ def _apply_model(model, g, gjb, rng, chunk=5000):
 
 
 # ------------------------------------------------------------------------------ per sample
-def sim_file(path):
+def _cache(mode, prefix, name):
+    d = CACHE / (f"{mode}boot" if N_BOOT == 40 else f"{mode}boot{N_BOOT}")
+    d.mkdir(parents=True, exist_ok=True)
+    return d / f"{prefix}_{name}"
+
+
+def sim_file(args):
+    path, mode = args
     name = pathlib.Path(path).name
-    out = CACHE / f"sim_{name}"
+    out = _cache(mode, "sim", name)
     if out.exists():
         return str(out)
     _, model = load_model()
@@ -183,15 +209,16 @@ def sim_file(path):
     levels = {"gen_g": (*hg, bg, d["gen_pt"]), "gen_r": (*hg, br, d["gen_pt"]),
               "reco_r": (*hr, br, d["corr_pt"]), "reco_g": (*hr, bg, d["corr_pt"]),
               "model_g": (*hm, bg, d["corr_pt"]), "model_r": (*hm, br, d["corr_pt"])}
-    acc = accumulate(levels, d["weight"], _seed(name, "e3c-boot"))
+    ev = event_index(d["event_key"]) if mode == "event" else None
+    acc = accumulate(levels, d["weight"], _seed(name, "e3c-boot"), event=ev)
     _save(out, acc, orig_total_weight=float(d["orig_total_weight"]))
     return str(out)
 
 
 def p8_file(args):
-    path, with_model = args
+    path, with_model, mode = args
     name = pathlib.Path(path).name
-    out = CACHE / f"p8_{name}"
+    out = _cache(mode, "p8", name)
     if out.exists():
         return str(out)
     d = np.load(path)
@@ -214,20 +241,23 @@ def p8_file(args):
     else:                                   # all-particle runs: charged subset as well
         ch = g[g.charge != 0]
         levels["ch_g"] = (*level_hists(ch), pt_bin(jpt), jpt)
-    acc = accumulate(levels, d["jet_w"], _seed(name, "e3c-boot"))
+    ev = event_index(d["jet_event"]) if mode == "event" else None
+    acc = accumulate(levels, d["jet_w"], _seed(name, "e3c-boot"), event=ev)
     _save(out, acc)
     return str(out)
 
 
-def data_file(path):
+def data_file(args):
+    path, mode = args
     name = pathlib.Path(path).name
-    out = CACHE / f"data_{name}"
+    out = _cache(mode, "data", name)
     if out.exists():
         return str(out)
     d = np.load(path)
     r = _parts(d["r_n"], d["r_pt"], d["r_eta"], d["r_phi"], d["r_charge"])
     levels = {"reco_r": (*level_hists(r), pt_bin(d["corr_pt"]), d["corr_pt"])}
-    acc = accumulate(levels, d["weight"], _seed(name, "e3c-boot"))
+    ev = event_index(d["event_key"]) if mode == "event" else None
+    acc = accumulate(levels, d["weight"], _seed(name, "e3c-boot"), event=ev)
     _save(out, acc)
     return str(out)
 
@@ -308,14 +338,28 @@ def val_err(x):
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--files", nargs="+", required=True)
-    ap.add_argument("--p8", nargs="+", required=True)
+    ap.add_argument("--files", nargs="+", default=[])
+    ap.add_argument("--p8", nargs="+", default=[])
     ap.add_argument("--p8cr", nargs="*", default=[])
     ap.add_argument("--had", nargs="*", default=[])
     ap.add_argument("--nohad", nargs="*", default=[])
     ap.add_argument("--data-files", type=int, default=3)
     ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--bootstrap", choices=("event", "jet"), default="event",
+                    help="resample events (default) or jets; outputs of 'jet' get a _jetboot suffix")
+    ap.add_argument("--n-boot", type=int, default=N_BOOT,
+                    help="bootstrap replicas (default 40); other values get their own outputs")
+    ap.add_argument("--compare-bootstraps", action="store_true",
+                    help="only compare the event- and jet-bootstrap outputs (run both first)")
     args = ap.parse_args()
+    globals()["N_BOOT"] = args.n_boot   # workers inherit it (fork start method, checked below)
+    import multiprocessing
+    if N_BOOT != 40 and multiprocessing.get_start_method() != "fork":
+        raise SystemExit("--n-boot other than 40 needs the fork start method")
+    tag = "" if N_BOOT == 40 else f"_b{N_BOOT}"
+    if args.compare_bootstraps:
+        compare_bootstraps(tag)
+        return 0
     from analyze_mod_sim import _sim_files
     from response_model import _sim_path, slice_scales
     from sim_particles import CACHE as SC
@@ -325,12 +369,13 @@ def main() -> int:
     data = [str(SC / (p.stem + ".npz")) for p in U._data_files(args.data_files)]
     print("[1/3] per-jet E2C/E3C, all samples ...", flush=True)
     with ProcessPoolExecutor(args.workers) as ex:
-        sim_c = list(ex.map(sim_file, [_sim_path(f) for _, f in files]))
-        p8_c = list(ex.map(p8_file, [(p, True) for p in args.p8]))
-        cr_c = list(ex.map(p8_file, [(p, True) for p in args.p8cr]))
-        had_c = list(ex.map(p8_file, [(p, False) for p in args.had]))
-        noh_c = list(ex.map(p8_file, [(p, False) for p in args.nohad]))
-        dat_c = list(ex.map(data_file, data))
+        m = args.bootstrap
+        sim_c = list(ex.map(sim_file, [(_sim_path(f), m) for _, f in files]))
+        p8_c = list(ex.map(p8_file, [(p, True, m) for p in args.p8]))
+        cr_c = list(ex.map(p8_file, [(p, True, m) for p in args.p8cr]))
+        had_c = list(ex.map(p8_file, [(p, False, m) for p in args.had]))
+        noh_c = list(ex.map(p8_file, [(p, False, m) for p in args.nohad]))
+        dat_c = list(ex.map(data_file, [(p, m) for p in data]))
     sc = slice_scales(files, [float(np.load(c)["orig_total_weight"]) for c in sim_c])
     A = {"sim": merge(sim_c, sc), "p8": merge(p8_c)}
     if cr_c:
@@ -344,13 +389,76 @@ def main() -> int:
     summary = analyse(A)
     summary["inputs"] = {"files": args.files, "p8": args.p8, "p8cr": args.p8cr,
                          "had": args.had, "nohad": args.nohad, "data_files": args.data_files}
-    _dump(summary, "e3c_feasibility.json")
-    np.savez(REPO / "results" / "tables" / "e3c_feasibility.npz", edges=BINS,
+    sfx = ("" if args.bootstrap == "event" else "_jetboot") + tag
+    summary["bootstrap"] = args.bootstrap
+    _dump(summary, f"e3c_feasibility{sfx}.json")
+    np.savez(REPO / "results" / "tables" / f"e3c_feasibility{sfx}.npz", edges=BINS,
              **{f"{s}__{lv}__{k}": v[0] for s, a in A.items() for lv, dd in a.items()
                 for k, v in dd.items() if k.startswith("S") or k == "W"})
     print("[3/3] figures ...", flush=True)
-    plots(A, summary)
+    if args.bootstrap == "event" and not tag:   # figures: event bootstrap, 40 replicas
+        plots(A, summary)
     return 0
+
+
+def compare_bootstraps(tag=""):
+    """Event- vs jet-bootstrap errors of the main quantities (from the two JSON outputs)."""
+    t = REPO / "results" / "tables"
+    ev = json.loads((t / f"e3c_feasibility{tag}.json").read_text())
+    jt = json.loads((t / f"e3c_feasibility_jetboot{tag}.json").read_text())
+
+    def get(d, path):
+        for k in path:
+            d = d[k]
+        return np.asarray(d, float)
+
+    items = []
+    for g in ev["generator"]:
+        items += [(f"generator {g}: ratio, region 0.05-0.4", ("generator", g, "regions_err"), 2),
+                  (f"generator {g}: slope", ("generator", g, "slope_err"), None)]
+    items += [("Pythia 8 quark jets: slope", ("flavour", "quark", "slope", 1), None),
+              ("Pythia 8 gluon jets: slope", ("flavour", "gluon", "slope", 1), None),
+              ("hadronisation: ratio had/parton, 0.05-0.4", ("hadronisation", "err"), 2),
+              ("hadronisation: slope, hadron level", ("hadronisation", "slope_had", 1), None),
+              ("hadronisation: slope, parton level", ("hadronisation", "slope_parton", 1), None),
+              ("detector (reco bins): ratio, 0.05-0.4",
+               ("detector", "reco-jet pT bins", "E3C/E2C", "regions_err"), 2),
+              ("detector (reco bins): slope shift",
+               ("detector", "reco-jet pT bins", "slope_shift", 1), None)]
+    for lab in ("Pythia 8", "Pythia 8 CR off"):
+        items += [(f"response model {lab}: E2C shape, 0.05-0.4",
+                   ("response_model", "E2C shape", lab, "regions_err"), 2),
+                  (f"response model {lab}: E3C/E2C, 0.05-0.4",
+                   ("response_model", "E3C/E2C", lab, "regions_err"), 2),
+                  (f"response model {lab}: slope correction",
+                   ("response_model", "E3C/E2C", lab, "slope_correction", 1), None)]
+    items += [("response model Pythia 6: slope correction",
+               ("response_model", "E3C/E2C", "Pythia 6 slope correction", 1), None),
+              ("data / SIM-reco: ratio, 0.05-0.4", ("data", "vs_sim_reco_err"), 2),
+              ("data: slope (detector level)", ("data", "slope", 1), None),
+              ("SIM-reco: slope", ("data", "slope_sim_reco", 1), None),
+              ("data: slope, bin-by-bin corrected", ("data", "bbb_slope", 1), None)]
+    out = {}
+    print("  error(event bootstrap) / error(jet bootstrap), pT bins " + " / ".join(PT_LABELS))
+    for lab, path, reg in items:
+        e, j = get(ev, path), get(jt, path)
+        if reg is not None:
+            e, j = e[:, reg], j[:, reg]
+        r = e / j
+        out[lab] = {"event": e, "jet": j, "ratio": r}
+        print(f"    {lab:58s} " + " ".join(f"{x:.2f}" for x in r)
+              + "   (event: " + " ".join(f"{x:.2g}" for x in e) + ")")
+    lr = np.log(np.concatenate([v["ratio"] for v in out.values()]))
+    summ = {"geometric_mean": float(np.exp(lr.mean())),
+            "geometric_mean_err": float(np.exp(lr.mean()) * lr.std(ddof=1) / np.sqrt(len(lr))),
+            "spread_of_ln_ratio": float(lr.std(ddof=1)), "n": len(lr),
+            "expected_spread_from_n_boot": float(np.sqrt(2 / (2 * (N_BOOT - 1))))}
+    print(f"  all {summ['n']} entries: geometric mean of the error ratio {summ['geometric_mean']:.3f}"
+          f" ± {summ['geometric_mean_err']:.3f}; spread of ln(ratio) {summ['spread_of_ln_ratio']:.3f}"
+          f" (expected from {N_BOOT} replicas alone: {summ['expected_spread_from_n_boot']:.3f})")
+    out["summary"] = summ
+    _dump(out, f"e3c_bootstrap_comparison{tag}.json")
+    return out
 
 
 def _fmt_rows(v, e, nd=3, pct=False):

@@ -5,7 +5,8 @@ docs/mod_unfolding_followups.md need the particles themselves (other thresholds,
 a detector model fitted to gen <-> reco), so this script stores, per SIM file:
 
 * per jet: reco JEC-corrected pT, matched GEN-jet pT, weight, hard-parton PDG id (``hard_pid``,
-  0 = no parton associated), and the same random sub-sample index as ``unfold_mod.py``;
+  0 = no parton associated), the same random sub-sample index as ``unfold_mod.py``, and the
+  event key (fn, rn, lbn, evn) for event-level resampling;
 * charged GEN particles of the matched GEN jet, all pT (pT, eta, phi, charge, flat);
 * charged reco PFCs after CHS, all pT (pT, eta, phi, charge, flat).
 
@@ -47,6 +48,16 @@ def _flat(p, prefix):
                for k in ("pt", "eta", "phi", "charge")}}
 
 
+def event_key(ds):
+    """Per-jet event identifier (fn, rn, lbn, evn) of a MODDataset, int64 (n_jets, 4).
+
+    Jets with the same key come from the same event (MOD stores up to two jets per event);
+    the event-level bootstrap of e3c_feasibility.py resamples events with this key.
+    """
+    cols = list(ds.jets_i_cols)
+    return np.asarray(ds.jets_i[:, [cols.index(c) for c in ("fn", "rn", "lbn", "evn")]], np.int64)
+
+
 def process(path: str) -> str:
     import energyflow as ef
 
@@ -70,6 +81,7 @@ def process(path: str) -> str:
     np.savez(out, orig_total_weight=float(ds._orig_total_weight),
              corr_pt=np.asarray(ds.corr_jet_pts, float)[idx], gen_pt=gen_pt[idx],
              weight=np.asarray(ds.weights, float)[idx], group=grp[idx], hard_pid=hard[idx],
+             event_key=event_key(ds)[idx],
              **_flat(g, "g"), **_flat(r, "r"))
     return str(out)
 
@@ -85,7 +97,7 @@ def process_data(path: str) -> str:
     CACHE.mkdir(parents=True, exist_ok=True)
     ds = ef.mod.MODDataset(str(path), SELECTION, store_gens=False)
     r = mod_to_particles(list(ds.pfcs), charged_only=True)
-    np.savez(out, corr_pt=np.asarray(ds.corr_jet_pts, float),
+    np.savez(out, corr_pt=np.asarray(ds.corr_jet_pts, float), event_key=event_key(ds),
              weight=np.asarray(ds.weights, float), **_flat(r, "r"))
     return str(out)
 
