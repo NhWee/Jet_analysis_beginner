@@ -1,0 +1,453 @@
+# Feasibility of the E3C/E2C ratio (CMS 2011A MOD)
+
+The goal of the project is α_s from the ratio of the projected three-point to the two-point
+energy correlator, as in CMS arXiv:2402.13864. This page is **not** that extraction. No theory
+prediction exists yet, and no α_s value is given. It answers one question:
+
+> **Does the ratio E3C/E2C cancel detector effects and the response-model dependence of the
+> detector correction, compared with the E2C alone?**
+
+The question comes from [mod_unfolding_followups.md](mod_unfolding_followups.md) §3. There, the
+response model was the largest uncertainty of the E2C result (half-rise ratio 0.868 ± 0.036 ±
+0.111). The E2C detector correction was a factor of 2–3 at small angle.
+
+**Short answers** (charged particles pT > 1 GeV, anti-kT R = 0.5, 4 jet-pT bins 375–1000 GeV,
+perturbative region R_L = 0.05–0.4)
+
+| | E2C shape | **E3C/E2C** |
+|---|---|---|
+| detector correction, GEANT4 (SIM-reco / SIM-gen − 1, same jets) | +12 to +30% | **−1.4 to −1.9%** |
+| generator dependence of the correction, model held fixed (Pythia 8 or CR off vs Pythia 6) | 2.7–4.9% | **≤ 0.3%** (consistent with 0 to ±0.1%) |
+| hadronisation (hadron / parton level − 1, Pythia 8, all particles) | −20 to −23% | **+0.7 to +2.0%** |
+
+- **The ratio's values cancel almost everything.** The response-model term falls from 2.7–4.9% to
+  ≤ 0.3% in the perturbative region, and from 1.1–4.1% to 0.3–0.7% at 0.01–0.05.
+- **The slope does not cancel as well.** α_s is in the slope d(E3C/E2C)/d ln R_L.
+  - The detector correction tilts the ratio: the slope moves by +0.021 to +0.038, which is
+    11–25% of the slope (0.15–0.21).
+  - That tilt depends little on the generator: ≤ 0.005, about ≤ 3% of the slope.
+  - Hadronisation moves the slope by −0.018 to +0.027 (up to 15% per bin), with errors of
+    0.006–0.011.
+- **The normaliser matters.** With the jet pT as normaliser (the CMS convention), the ratio's
+  detector correction is −9 to −17% in the perturbative region, and its generator dependence up
+  to 2–3%. With the scalar pT sum of the selected charged particles (this repository's
+  convention) it is −1.4 to −1.9% and ≤ 0.3%.
+- **Generator level:** the slope falls with jet pT in both generators. Within quark jets and
+  within gluon jets separately it falls by 15–16% from 405 to 783 GeV. That has the direction of
+  α_s running but is larger than one-loop running at μ = pT·R/2 (−8.5%). This is a qualitative
+  statement only.
+- **Data:** the detector-level ratio is 2.1–2.6% below Pythia 6 SIM-reco in 0.05–0.4. Bin-by-bin
+  correction is enough for the ratio values. The slope needs the correction (11–25%), whose own
+  model dependence is ≤ 3%.
+
+---
+
+## 1. Definition and sources
+
+Sources are the arXiv TeX files (`arxiv.org/e-print/2402.13864`, v2, and
+`arxiv.org/e-print/2201.07800`, v3), read on 2026-12-07.
+
+**CMS arXiv:2402.13864** (`SMP-22-015_temp.tex`, introduction and "Analysis"):
+- "A jet with n particles contributes n² entries to the E2C x_L distribution, each having a
+  weight E_i E_j / E²". "The entry with j=i adds to the x_L = 0 bin."
+- "Similarly, a jet contributes n³ entries to the E3C x_L distribution, with weights
+  E_i E_j E_k / E³".
+- x_L is "the largest angular distance among the three pair combinations of an E3C triplet",
+  with ΔR = √(Δη² + Δφ²).
+- The distributions "are normalized to the number of jets in the event sample".
+- The particles are "All the neutral and charged particles with pT > 1 GeV". Jets are anti-kT
+  R = 0.4 at 13 TeV.
+- The ratio "is approximately linear in α_s ln x_L", so the measured quantity is the slope
+  "Δ(E3C/E2C)/Δ log x_L" per jet-pT bin. The fit uses x_L < 0.234 ("avoids boundary effects of
+  the jet clustering algorithm").
+- Theory: NLO + approximate NNLL, renormalisation scale pT^jet R/2. Nonperturbative corrections
+  are "in the 5–40% range for the E2C and E3C distributions … they largely cancel in the ratio,
+  decreasing to the 0–3% range". The result is α_s(m_Z) = 0.1229 (+0.0040 −0.0050).
+
+**Komiske, Moult, Thaler, Zhu arXiv:2201.07800** (same CMS 2011A data, detector level):
+- ENC (their Eq. 2) is written with energy-flow operators and a factor 1/E_jet^N. It contains no
+  explicit sum over particles, so the paper does not state how coincident indices are handled.
+- On the ratio: "by taking the ratio to the two-point correlator, we can cancel the leading
+  non-perturbative contribution and isolate a clean perturbative scaling". Also: "in the absence
+  of anomalous dimensions, this ratio would be unity".
+- Supplemental Material, LL section: the ratio "largely cancels the hard function H_J". All-hadron
+  and charged-only ratios agree, "one piece of evidence for the non-perturbative robustness of
+  these ratios". The reason given is that tracks do not change the LL anomalous dimensions, up to
+  T_q(1) − T_g(1) ≪ 1.
+- They did not correct for detector effects and made no detector or response-model statement
+  about the ratio.
+
+**Definition used here** (`jeteec.e3c`):
+- E3C(R_L) = Σ_{i,j,k} z_i z_j z_k δ(R_L − max(ΔR_ij, ΔR_ik, ΔR_jk)), over all ordered triples
+  including coincident indices (the CMS n³ entries). The E2C is the same with pairs, which is
+  exactly the existing E2C of this repository.
+- **Coincident terms matter for the E3C, unlike the E2C.** The (i, i, j) terms (weight
+  3 z_i z_j (z_i + z_j) per pair) sit at R_L = ΔR_ij, inside the bins. Only (i, i, i) is at 0.
+  `contact=False` drops them. The theory prediction must use the same convention. CMS's n³
+  entries include them.
+- **Normaliser:** z = pT / (Σ pT of the selected particles), as in all of this repository's E2C
+  results. Dividing by the jet pT instead multiplies one jet's E2C by f² and its E3C by f³, with
+  f = Σ pT / pT_jet. One jet's ratio therefore scales by f. The jet average is a reweighting,
+  computed here as the "jet-pT normaliser" variant (corrected reco jet pT at reco level).
+  - CMS's normaliser is the jet energy with all particles. For charged particles only, f ≈ 0.6
+    fluctuates jet by jet, so the choice is not cosmetic (§4).
+- **Ratio:** ⟨E3C⟩ / ⟨E2C⟩ per bin: the jet-averaged distributions, both per jet, divided. Same
+  binning as the E2C: 50 log bins in 10⁻³–1, ΔR in pseudorapidity.
+- **Slope:** d(E3C/E2C)/d ln R_L from a weighted linear fit over R_L = 0.05–0.4. Weights come
+  from the bootstrap error per bin. The upper end is below the jet radius 0.5. CMS stops at
+  0.234 with R = 0.4.
+
+## 2. Implementation and checks
+
+`jeteec.e3c.per_jet_histograms`:
+- Jets are grouped by multiplicity, and the C(n, 3) triples are evaluated as arrays, in blocks of
+  at most 5 × 10⁶ triples (about 0.5 GB).
+- The E2C of the same particles comes from the same pass.
+- Speed: 20k jets with n ≈ 18 in 1.5 s. The whole study (SIM gen/reco/model, Pythia 8, data)
+  takes a few minutes.
+
+Tests (`tests/test_e3c.py`, 6 tests; the full suite is 113 passed, 107 before):
+- A three-particle jet computed by hand, with and without contact terms.
+- Agreement with an explicit loop over ordered triples on random jets (n = 1 … 13, φ wrapped
+  around π), in tight blocks.
+- In-bin totals 1 − Σz³ (E3C) and 1 − Σz² (E2C). The distinct-triple total is 1 − 3Σz² + 2Σz³.
+- The E2C from the same pass equals `matching.per_jet_hist`.
+- The jet-pT normaliser scales the E3C by f³ and the E2C by f².
+
+**Not done:** cross-check with pkomiske's `EnergyEnergyCorrelators` / PyPI `eec`. Not attempted
+in this session, so the code was checked against the hand calculation and the brute-force loop
+only.
+
+**Reproduction of earlier inputs:**
+- The simplified detector model was rebuilt from the 27 SIM files and reproduces the documented
+  calibration exactly. For pT > 16 GeV, ΔR_nn < 0.003 it gives 0.666 (SIM) vs 0.667 (model), and
+  2.081 vs 2.081 fakes per jet.
+- `unfold_mod.py` was not re-run.
+
+## 3. Generator level
+
+Samples:
+- **Pythia 6 Z2:** the matched GEN jets of the 27 MOD SIM files, cross-section weighted.
+- **Pythia 8.318 mod2011 preset:** 8 × 50k events nominal (seeds 220000 + 100 i) and 4 × 50k
+  with colour reconnection off (seeds 320000 + 100 i).
+- **Hadronisation test:** 2 × 50k events with all visible particles (seeds 420000, 420100),
+  and 2 × 50k with `HadronLevel:all = off` (seeds 520000, 520100). In the latter the "particles"
+  are partons after the shower (including MPI), about 12 per jet with pT > 1 GeV, against 33
+  hadrons.
+- Charged particles pT > 1 GeV except in the hadronisation test (all particles).
+- Errors: Poisson jet bootstrap, 40 replicas.
+
+![generator level](../results/figures/eec_e3c_generator.png)
+
+**E3C/E2C, region means** (pT bins 375–450 / 450–550 / 550–700 / 700–1000):
+
+| | R_L < 0.01 | 0.01–0.05 | 0.05–0.4 |
+|---|---|---|---|
+| Pythia 6 (SIM gen) | 0.861 / 0.870 / 0.887 / 0.909 | 1.007 / 1.033 / 1.067 / 1.107 | 1.333 / 1.349 / 1.363 / 1.383 |
+| Pythia 8 | 0.834 / 0.853 / 0.856 / 0.884 | 0.969 / 0.997 / 1.019 / 1.057 | 1.300 / 1.316 / 1.327 / 1.348 |
+| Pythia 8 CR off | 0.832 / 0.856 / 0.859 / 0.879 | 0.967 / 1.001 / 1.027 / 1.057 | 1.301 / 1.320 / 1.331 / 1.347 |
+
+The errors are ≤ 0.006.
+- The ratio is about 0.85 and flat below the transition: there, free hadrons give E3C ∝ E2C.
+- Above the transition it rises with R_L. Near R_L ≈ 0.5 it turns up sharply (jet boundary).
+
+**Slope d(E3C/E2C)/d ln R_L over 0.05–0.4:**
+
+| | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| Pythia 6 (SIM gen) | 0.1948 ± 0.0006 | 0.1828 ± 0.0007 | 0.1687 ± 0.0007 | 0.1505 ± 0.0012 |
+| Pythia 8 | 0.2091 ± 0.0027 | 0.1963 ± 0.0018 | 0.1847 ± 0.0030 | 0.1691 ± 0.0035 |
+| Pythia 8 CR off | 0.2091 ± 0.0034 | 0.1945 ± 0.0035 | 0.1843 ± 0.0039 | 0.1791 ± 0.0054 |
+| Pythia 8 quark jets | 0.156 ± 0.003 | 0.148 ± 0.004 | 0.140 ± 0.004 | 0.131 ± 0.005 |
+| Pythia 8 gluon jets | 0.252 ± 0.003 | 0.239 ± 0.003 | 0.233 ± 0.004 | 0.215 ± 0.006 |
+| Pythia 8, all particles, parton level | 0.189 ± 0.004 | 0.172 ± 0.005 | 0.158 ± 0.006 | 0.155 ± 0.007 |
+| Pythia 8, all particles, hadron level | 0.201 ± 0.004 | 0.198 ± 0.005 | 0.173 ± 0.005 | 0.137 ± 0.009 |
+
+Quark/gluon tags are the hard parton of `pythia_jets.py`. The quark-jet fraction rises from 0.50
+to 0.65 over the bins (6% untagged).
+
+**What the generator level shows**
+- **There is a slope, and it falls with pT.** From 405 to 783 GeV the slope falls by 23%
+  (Pythia 6) and 19% (Pythia 8).
+- **Most of the fall is within each flavour, not the q/g mix.**
+  - Quark jets fall by 16%, gluon jets by 15%. Gluon jets have a 1.6 times larger slope.
+  - The rising quark fraction adds about 4% to the fall of the mixture.
+  - This is the opposite of the E2C half-rise ([mod_unfolding_followups.md](mod_unfolding_followups.md)
+    §1), where the whole pT dependence was the q/g mix.
+- **Compared with α_s running (qualitative only).**
+  - One-loop α_s at μ = ⟨pT⟩·R/2, the CMS scale choice with R = 0.5, falls by 8.5% from 405 to
+    783 GeV (0.116 → 0.106 from α_s(m_Z) = 0.118).
+  - The generator slopes fall by about twice that. The direction matches running coupling; the
+    size is not explained by LL running alone.
+  - Higher orders, the slope's own definition (linear in the ratio, not in α_s), and
+    nonperturbative effects can all contribute. **Not established.**
+- **Pythia 6 vs Pythia 8.** At 0.05–0.4 the values differ by 2.5–2.7% and the slopes by 0.014–0.019 (7–12%).
+  Colour reconnection does not move the ratio (≤ 0.3%) and does not significantly move the slope.
+- **Hadronisation** (Pythia 8, all particles pT > 1 GeV), hadron / parton − 1:
+
+  | | R_L < 0.01 | 0.01–0.05 | 0.05–0.4 |
+  |---|---|---|---|
+  | E3C/E2C | −29 / −30 / −30 / −26% | −8.3 / −6.7 / −3.7 / −3.0% | **+1.2 / +0.7 / +1.3 / +2.0%** (± 0.3–0.7) |
+  | E2C shape | +200 to +370% | +13 / +9 / +6 / +0% | **−21 / −20 / −23 / −23%** |
+
+  - In the perturbative region the ratio's values change by 1–2%, against 20–23% for the E2C
+    shape. This agrees with the CMS statement (0–3% for the ratio).
+  - The slope moves by +0.012 / +0.027 / +0.015 / −0.018 (± 0.006–0.011). That is up to 15%
+    per bin, with no consistent sign.
+  - The transition region 0.01–0.05 (3–8%) shows that the change grows towards the transition.
+  - Caveat: the parton level has only about 12 particles per jet, and its slope is not a clean
+    "perturbative" reference at pT > 1 GeV.
+
+**Statistical caution.** The jet bootstrap treats the two jets of an event as independent. The
+same Pythia 8 settings give a charged-particle slope of 0.169 ± 0.0035 (nominal, 8 runs) and
+0.146 ± 0.009 (the 2 all-particle runs, charged subset) at 700–1000 GeV. That is 2.4σ apart. The
+slope errors of Pythia 8 are probably **underestimated, perhaps by up to a factor of 2** (the pT-hat
+bias weights and event correlations are not in the bootstrap).
+
+## 4. Detector effects (MOD SIM, GEANT4)
+
+The same SIM jets are seen as GEN particles and as reco charged PFCs after CHS, both pT > 1 GeV.
+- "Reco-jet pT bins": both levels binned in the corrected reco jet pT. This is the
+  particle-level detector effect only.
+- "GEN-jet pT bins": both levels binned in GEN jet pT.
+
+![detector and response model](../results/figures/eec_e3c_detector.png)
+
+**reco / gen − 1, region means** (reco-jet pT bins; errors ≤ 0.3%):
+
+| | R_L < 0.01 | 0.01–0.05 | 0.05–0.4 |
+|---|---|---|---|
+| E2C shape | −45 / −50 / −54 / −59% | −3.8 / −1.7 / +2.0 / +8.7% | +12 / +16 / +21 / +30% |
+| E3C shape | −45 / −50 / −55 / −60% | −7.8 / −6.8 / −4.6 / −0.3% | +10 / +14 / +18 / +27% |
+| **E3C/E2C** | **+0.6 / +0.4 / +0.8 / +0.3%** | **−3.7 / −4.6 / −5.9 / −7.7%** | **−1.4 / −1.6 / −1.7 / −1.9%** |
+| E3C/E2C, jet-pT normaliser | −7.4 / −8.4 / −9.1 / −10.1% | −12 / −14 / −16 / −20% | −9.2 / −10.5 / −12.4 / −15.3% |
+| **slope shift (reco − gen)** | | | **+0.021 / +0.026 / +0.030 / +0.038** |
+
+In GEN-jet pT bins the numbers are the same within 1–2 points (slope shift +0.023 / +0.029 /
++0.033 / +0.042).
+
+**What this shows**
+- **The values cancel.**
+  - E2C and E3C each lose 45–60% at R_L < 0.01 and gain 10–30% at 0.05–0.4, both from two-track
+    merging and from the renormalisation of the shape.
+  - Their ratio changes by < 1% below 0.01 and by 1.4–1.9% at 0.05–0.4.
+  - The residual is largest in the transition (4–8%), where the losses of close pairs and of
+    close triplets differ.
+- **The slope does not fully cancel.** Panel (a): the ratio's correction goes from about −3% at
+  R_L = 0.05 to 0 at 0.4. That is a tilt of +0.02 to +0.04 in the slope (11–25%). It grows with
+  pT because two-track merging reaches larger R_L in denser, harder jets.
+  - **For an α_s fit to the slope, this correction is the important one.**
+- **The normaliser.** With the jet pT, the ratio picks up the charged pT fraction f = Σ pT_ch / pT_jet
+  of each jet. f is smaller at reco (efficiency, losses) and depends on the jet-energy
+  calibration, so the correction is 9–15% instead of 1.4–1.9%.
+  - For a charged-particle measurement the scalar Σ pT normaliser is much better.
+  - The theory must then predict the ratio with that normaliser (§7).
+
+**The simplified model on this observable.** Model on SIM-gen / GEANT4 SIM-reco − 1, GEN bins:
+- E3C/E2C: −0.6% at 0.05–0.4, −1.4 to −1.7% at 0.01–0.05, −1.8 to +1.0% below 0.01.
+- E2C shape: +2.7 to +3.2%, −1.0 to −2.6%, and −3.8 to +5.3%.
+- The model reproduces the GEANT4 correction of the ratio better than that of the E2C.
+
+## 5. Response-model dependence
+
+This follows [mod_unfolding_followups.md](mod_unfolding_followups.md) §3, with a bin-by-bin
+correction instead of an unfolding:
+- The simplified detector model (`jeteec.detmodel`, calibrated on SIM) is applied to Pythia 6
+  (SIM-gen), Pythia 8 and Pythia 8 CR off.
+- For each generator X: C_X = (X + model) / X per bin, binned in GEN-jet pT. For Pythia 8 the
+  reco jet pT for the jet-pT normaliser is drawn from the SIM reco/GEN ratios.
+- **Term = C_X / C_Pythia 6 − 1.** The same quantity is computed for the E2C shape and for the
+  ratio, so the comparison is like for like.
+- **Assumption, as in §3 of the followups:** the model's own bin-level error against GEANT4
+  (±15–20% for the E2C there) cancels in the difference between generators. It cannot be tested
+  without a second GEANT4 generator.
+
+**C_X / C_Pythia 6 − 1, region mean** (± bootstrap of both samples; pT bins as above):
+
+| | R_L < 0.01 | 0.01–0.05 | **0.05–0.4** |
+|---|---|---|---|
+| E2C shape, Pythia 8 | +4.2 / +1.9 / +0.1 / +2.2% (± 1.8–2.3) | −1.2 / −1.3 / −1.8 / −3.5% (± 0.2–0.3) | **−2.8 / −3.0 / −4.3 / −4.5%** (± 0.2–0.3) |
+| E2C shape, CR off | −1.5 / −0.2 / +7.3 / −0.1% (± 2.4–2.9) | −1.1 / −0.9 / −2.1 / −4.1% (± 0.2–0.4) | **−2.7 / −2.7 / −3.9 / −4.9%** (± 0.2–0.4) |
+| E3C/E2C, Pythia 8 | +0.1 / −1.2 / −1.0 / −0.3% (± 0.7–0.8) | +0.3 / +0.6 / +0.5 / +0.3% (± 0.1–0.2) | **+0.1 / +0.1 / +0.0 / −0.3%** (± 0.04–0.1) |
+| E3C/E2C, CR off | −0.2 / +0.1 / +1.1 / +0.0% (± 0.9–1.0) | +0.5 / +0.7 / +0.6 / +0.4% (± 0.1–0.2) | **−0.0 / −0.0 / +0.1 / −0.2%** (± 0.1) |
+| E3C/E2C, jet-pT normaliser, Pythia 8 | +6.2 / +0.9 / −0.6 / +1.9% (± 2–3) | +3.7 / +0.1 / +0.9 / +2.1% (± 0.7–1.5) | +2.3 / −0.4 / +0.5 / +0.3% (± 0.4–0.6) |
+| E3C/E2C, jet-pT normaliser, CR off | +5.1 / −1.1 / +5.7 / +4.2% (± 2.5–4.2) | +4.8 / +0.6 / +1.4 / +3.3% (± 0.9–1.8) | +2.9 / −0.7 / +0.2 / +1.9% (± 0.5–0.8) |
+
+- Mean |shift| per bin at 0.05–0.4: E2C shape 2.7–4.9% (per-bin noise 0.5–1.2%), E3C/E2C
+  0.2–0.4% (noise 0.2–0.4%). **The ratio's per-bin shift is at the noise level.**
+- Below 0.01 the per-bin noise (Pythia 8 statistics) is 3–4% for the ratio and 8–13% for the
+  E2C. Neither is resolved there.
+
+**Slope correction (model − gen)** in d(E3C/E2C)/d ln R_L, charged, Σ pT normaliser:
+
+| | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| Pythia 6 + model | +0.0198 ± 0.0003 | +0.0229 ± 0.0004 | +0.0270 ± 0.0004 | +0.0318 ± 0.0006 |
+| Pythia 8 + model | +0.0172 ± 0.0012 | +0.0216 ± 0.0012 | +0.0261 ± 0.0015 | +0.0365 ± 0.0015 |
+| Pythia 8 CR off + model | +0.0218 ± 0.0014 | +0.0217 ± 0.0013 | +0.0224 ± 0.0020 | +0.0297 ± 0.0027 |
+| **envelope of \|X − Pythia 6\|** | **0.0026** | **0.0013** | **0.0046** | **0.0047** |
+| relative to the slope (Pythia 6 gen) | 1.3% | 0.7% | 2.7% | 3.1% |
+
+The model's slope correction on Pythia 6 (+0.020 … +0.032) is close to that of GEANT4 in the same
+binning (+0.023 … +0.042). It is about 15–25% smaller at high pT.
+
+**Judgement on the response model**
+- Values in 0.05–0.4: **from 2.7–4.9% (E2C shape) to ≤ 0.3% (E3C/E2C)**, a factor of more than
+  10. At 0.01–0.05: from 1.1–4.1% to 0.3–0.7%.
+- Slope: the detector correction itself is 11–25% of the slope, but its generator dependence is
+  **0.7–3.1%** of the slope.
+- With the jet-pT normaliser the cancellation is much weaker: up to 2–3% in the values, and a
+  slope-correction dependence up to 0.007.
+- Same caveats as in the followups: only two alternative Pythia 8 settings, no Herwig or Sherpa,
+  and the assumption that the model's non-closure cancels.
+
+## 6. Data
+
+The 3 data files of the earlier pages (284059 jets), reco charged PFCs after CHS, pT > 1 GeV,
+binned in corrected jet pT. Compared with Pythia 6 SIM-reco (GEANT4).
+
+**data / SIM-reco − 1, region means:**
+
+| | R_L < 0.01 | 0.01–0.05 | 0.05–0.4 |
+|---|---|---|---|
+| E3C/E2C | −1.9 / −2.8 / −2.3 / −0.1% (± 0.4–1.5) | −0.1 / −0.7 / −1.2 / −1.9% (± 0.1–0.3) | −2.1 / −2.2 / −2.3 / −2.6% (± 0.1–0.3) |
+| E2C shape | −0.4 / −2.2 / −1.8 / −0.3% (± 0.9–4.0) | −6.0 / −6.6 / −6.5 / −8.5% (± 0.2–0.7) | +3.7 / +4.8 / +5.5 / +8.2% (± 0.2–0.8) |
+
+**Slope over 0.05–0.4** (statistical errors only):
+
+| | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| data, detector level | 0.2187 ± 0.0008 | 0.2067 ± 0.0011 | 0.2004 ± 0.0028 | 0.2062 ± 0.0053 |
+| Pythia 6 SIM-reco | 0.2166 ± 0.0005 | 0.2062 ± 0.0007 | 0.1975 ± 0.0007 | 0.1862 ± 0.0009 |
+| data, bin-by-bin corrected (Pythia 6 GEN / SIM-reco) | 0.1978 ± 0.0009 | 0.1845 ± 0.0013 | 0.1714 ± 0.0027 | 0.1720 ± 0.0055 |
+| Pythia 6 GEN / Pythia 8 | 0.195 / 0.209 | 0.183 / 0.196 | 0.169 / 0.185 | 0.151 / 0.169 |
+
+- **The data agree with SIM-reco as well as the E2C does, or better.** In the perturbative
+  region the ratio is a uniform −2.1 to −2.6%; the E2C shape is +4 to +8%.
+- **The slope agrees in the first three bins** (differences +0.002, +0.000, +0.003). In
+  700–1000 GeV the data are 0.020 ± 0.005 higher (3.7σ, statistics only).
+  - In the data the slope does not fall in the last bin. The summed jet weight there is 2.6% of the first bin and the underestimated errors of §3 make this **an observation to follow up, not
+    a result**.
+- After bin-by-bin correction, the ratio's values are 2.1–2.6% below Pythia 6 and within
+  0.5% of Pythia 8 in 0.05–0.4.
+
+**Is bin-by-bin enough?**
+- **For the values of the ratio in 0.05–0.4: yes.**
+  - The correction is 1.4–1.9%, and its generator dependence is ≤ 0.3%, consistent with zero.
+  - Jet-pT migration is included (GEN-binned truth over reco-binned reco).
+  - A response matrix would correct a 2% effect whose model dependence is already negligible.
+- **For the slope: bin-by-bin is acceptable as a first step, but not checked enough to be final.**
+  - The correction is a tilt of 11–25% of the slope. Bin-by-bin assumes the generator's R_L and
+    pT dependence of the ratio.
+  - The generator test bounds that assumption to ≤ 3% of the slope. But the model reproduces the
+    GEANT4 slope correction only to 15–25% at high pT.
+  - Recommended for the next step: a 2D (jet pT × R_L) unfolding of E2C and E3C separately, with
+    a closure test of the ratio and of its slope. That is the CMS approach (3D including the
+    energy weight).
+- **R_L < 0.05: not needed for α_s.** The ratio there carries the transition and needs a full
+  response, like the E2C.
+
+## 7. Verdict and what α_s needs
+
+**Verdict, region by region** (charged pT > 1 GeV, Σ pT normaliser):
+
+| | E2C shape | E3C/E2C |
+|---|---|---|
+| detector correction, R_L < 0.01 | 45–60% | < 1% |
+| detector correction, 0.01–0.05 | 2–9% | 4–8% |
+| detector correction, 0.05–0.4 (values) | 12–30% | 1.4–1.9% |
+| detector correction, 0.05–0.4 (slope) | – | 11–25% of the slope |
+| **response-model term, 0.01–0.05** | 1.1–4.1% | **0.3–0.7%** |
+| **response-model term, 0.05–0.4 (values)** | 2.7–4.9% | **≤ 0.3%** (consistent with 0) |
+| **response-model term, slope** | – | **0.7–3.1% of the slope** |
+| hadronisation, 0.05–0.4 (values) | 20–23% | 1–2% |
+| hadronisation, slope | – | up to 15% per bin (± 5%) |
+
+"The ratio reduces the response-model dependence from 2.7–4.9% to ≤ 0.3% in the perturbative
+region (0.05–0.4), and from 1.1–4.1% to 0.3–0.7% in the transition (0.01–0.05). For the slope,
+which carries α_s, the term is 0.7–3.1%." These numbers come from bin-by-bin corrections with the
+simplified detector model held fixed. They are not from an unfolding. The cancellation of the
+model's own error is assumed.
+
+**What the theory prediction must match** (to discuss with the professor):
+1. **√s = 7 TeV, anti-kT R = 0.5, |η_jet| < 1.9, jet pT bins 375–450–550–700–1000 GeV**
+   (corrected reco jet pT for the data; GEN jet pT after correction). Mean jet pT 405 / 489 / 603 / 783 GeV.
+2. **Charged particles, pT > 1 GeV.** This needs either:
+   - a calculation on tracks: the track-function formalism, whose LL scaling of the ratio equals
+     that of all hadrons up to T_q(1) − T_g(1) (arXiv:2201.07800, Supplemental Material). Beyond
+     LL, track functions are needed; or
+   - a measurement with all particles. That needs neutral hadrons and photons, whose detector
+     effects in MOD were large (the R_L ≈ 0.3 second maximum, [mod_sim_results.md](mod_sim_results.md)).
+     The present SIM study is for charged particles only.
+3. **Normalisation:** z = pT / Σ pT of the selected particles (this repository) or pT / pT_jet
+   (CMS). They differ jet by jet (the ratio scales by f = Σ pT_ch / pT_jet).
+   - Here the Σ pT choice cancels the detector far better (1.4–1.9% vs 9–15%).
+   - Whether a calculation exists or can be made for the Σ pT normaliser on tracks is a question
+     for the theorists.
+4. **Contact terms included** (all n³ ordered triples, as CMS). The (i, i, j) terms sit inside
+   the bins.
+5. **Observable:** the ratio per bin and its slope d(E3C/E2C)/d ln R_L, with a fit range below
+   the jet radius. CMS used x_L < 0.234 for R = 0.4; the analogue for R = 0.5 is about 0.29.
+   - CMS fixes the theory normalisation freely per pT bin, using "only the shape effects". With
+     that convention the absolute ratio cancels and only the R_L shape (slope) matters.
+6. **Nonperturbative corrections** for this selection (charged, 7 TeV, R = 0.5), from at least
+   two generators. Here, Pythia 8 changes the ratio's values by 1–2% but the slope by up to 15%
+   per bin, so the slope needs this correction as much as the detector one.
+7. **Scale choice and q/g composition:** μ = pT R/2 as CMS. The quark fraction rises from 0.50
+   to 0.65 (Pythia 8), and the slope of gluon jets is 1.6 times that of quark jets. A PDF-based
+   q/g fraction enters the prediction.
+
+**What else is needed before an extraction**
+- A 2D unfolding of E2C and E3C (or of the ratio with its slope), with closure on the slope.
+- Event-level bootstrap for the errors. Jets of one event are correlated and pT-hat bias weights
+  inflate the variance; §3 suggests the present slope errors are too small.
+- More Pythia 8 statistics, and Herwig/Sherpa if they can be made available, for the hadronisation
+  and response terms.
+- The highest pT bin of the data (slope 0.206 ± 0.005 vs SIM-reco 0.186).
+- Cross-check of `jeteec.e3c` with the public EEC library.
+
+## 8. Limitations
+- Bin-by-bin corrections only, no unfolding. The response-model term is the generator dependence
+  of a bin-by-bin correction, not of an unfolded result as in the followups. The E2C numbers here
+  (2.7–4.9% at 0.05–0.4) are therefore not identical to the followups' term (1.4–3.6% at 0.1–0.5
+  after unfolding), but the E2C and the ratio are compared in the same way.
+- The simplified detector model's validity for the ratio rests on the SIM comparison (−0.6% in
+  0.05–0.4). Its non-closure is assumed to cancel between generators.
+- Only charged particles. The CMS measurement uses all particles.
+- Statistical errors from a jet bootstrap (40 replicas). Event correlations and weight
+  fluctuations are not included (§3).
+- Hadronisation off in Pythia 8 keeps MPI partons. The parton level has about 12 particles per
+  jet.
+- The fit range 0.05–0.4 was chosen before looking at the results. It was not optimised and
+  approaches the jet radius.
+
+## Reproduction
+
+```bash
+# inputs (as in mod_unfolding_followups.md) + the hadronisation runs
+python src/download_mod.py CMS:3 SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 SIM1400:2 SIM1800:2
+python src/sim_particles.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 \
+    SIM1400:2 SIM1800:2 --data-files 3 --workers 2                  # 1 min
+for i in 0 1 2 3 4 5 6 7; do s=$((220000 + 100 * i))
+  python src/pythia_jets.py --n-events 50000 --seed $s --tag nominal_s$s; done
+for i in 0 1 2 3; do s=$((320000 + 100 * i))
+  python src/pythia_jets.py --n-events 50000 --seed $s --tag croff_s$s \
+      --set "ColourReconnection:reconnect = off"; done
+for s in 420000 420100; do python src/pythia_jets.py --n-events 50000 --seed $s \
+    --tag allp_had_s$s --all-particles; done
+for s in 520000 520100; do python src/pythia_jets.py --n-events 50000 --seed $s \
+    --tag allp_nohad_s$s --all-particles --set "HadronLevel:all = off"; done
+python src/response_model.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 \
+    SIM1400:2 SIM1800:2 --p8 data/interim/pythia_jets/nominal_s22*.npz --stage model --workers 3
+python src/e3c_feasibility.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 \
+    SIM1400:2 SIM1800:2 --p8 data/interim/pythia_jets/nominal_s22*.npz \
+    --p8cr data/interim/pythia_jets/croff_s32*.npz \
+    --had data/interim/pythia_jets/allp_had_s*.npz --nohad data/interim/pythia_jets/allp_nohad_s*.npz \
+    --data-files 3 --workers 3
+```
+
+- Timings in this container (4 cores): the all-particle Pythia runs take about 4–5 min each,
+  the model stage about 40 min. `e3c_feasibility.py` takes a few minutes and caches each input
+  file in `data/interim/e3c/`.
+- Outputs: `results/tables/e3c_feasibility.json`, `.npz`, and the two figures.
+- Bootstrap seeds come from the input file names.
