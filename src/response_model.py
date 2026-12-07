@@ -342,8 +342,11 @@ def main() -> int:
     ap.add_argument("--n-boot-resp", type=int, default=50)
     ap.add_argument("--n-iter-max", type=int, default=20)
     ap.add_argument("--seed", type=int, default=2026)
-    ap.add_argument("--stage", choices=("all", "model", "validate", "responses"), default="all")
+    ap.add_argument("--stage", choices=("all", "model", "validate", "responses", "combine"), default="all")
     args = ap.parse_args()
+    if args.stage == "combine":
+        combine()
+        return 0
     from analyze_mod_sim import _sim_files
     CACHE.mkdir(parents=True, exist_ok=True)
     files = _sim_files(args.files)
@@ -375,6 +378,8 @@ def main() -> int:
     print("[4/4] unfolding the data with each response ...", flush=True)
     unfold_all(args, files, p6, p8, p8cr, summary)
     _dump(summary, "response_model_summary.json")
+    print("[+] combining with the nominal result ...", flush=True)
+    combine()
     return 0
 
 
@@ -493,9 +498,31 @@ def unfold_all(args, files, p6, p8, p8cr, summary):
         res[v]["resp_stat_shape"] = rb.std(0, ddof=1)
         res[v]["resp_stat_hr"] = hb.std(0, ddof=1)
         res[v]["resp_stat_ratio"] = float(np.std(hb[:, 3] / hb[:, 0], ddof=1))
+    # response only: the Pythia 8 responses with the Pythia 6 + model prior. At n = 2 the
+    # result still depends on the prior (stress test of mod_unfolding_results.md), and the
+    # raw Pythia 8 truth carries its statistical noise; the prior dependence is already a
+    # separate systematic, so the response-model term uses a common prior.
+    prior6 = U.Response(S, "p6m").T
+    for v in [x for x in ("p8m", "p8cr") if x in res]:
+        resp = U.Response(S, v)
+        shp = U.gen_shapes(U.unfold.dagostini(d, resp.A, prior6, 2, fake_fraction=resp.fake))
+        hr = U.half_rises(shp, mpt)
+        rb = []
+        for _ in range(args.n_boot_resp):
+            g = rng.choice(U.N_GROUPS, size=U.N_GROUPS)
+            r_ = U.Response(S, v, g)
+            rb.append(U.gen_shapes(U.unfold.dagostini(d, r_.A, prior6, 2,
+                                                      fake_fraction=r_.fake)))
+        rb = np.array(rb)
+        hb = np.array([U.half_rises(x, mpt) for x in rb])
+        res[f"{v}_p6prior"] = {2: {"shape": shp, "hr": hr, "ratio": hr[3] / hr[0]},
+                               "resp_stat_shape": rb.std(0, ddof=1),
+                               "resp_stat_hr": hb.std(0, ddof=1),
+                               "resp_stat_ratio": float(np.std(hb[:, 3] / hb[:, 0], ddof=1))}
     # differences (n = 2, the nominal choice)
     diffs = {}
-    for a, b in (("p6m", "ch1"), ("p8m", "p6m"), ("p8cr", "p6m"), ("p8m", "ch1")):
+    for a, b in (("p6m", "ch1"), ("p8m", "p6m"), ("p8cr", "p6m"), ("p8m", "ch1"),
+                 ("p8m_p6prior", "p6m"), ("p8cr_p6prior", "p6m")):
         if a not in res:
             continue
         sa, sb = res[a][2]["shape"], res[b][2]["shape"]
@@ -513,7 +540,7 @@ def unfold_all(args, files, p6, p8, p8cr, summary):
     summary["mean_gen_pt"] = mpt
     np.savez(REPO / "results" / "tables" / "eec_mod2011_response_model.npz", edges=U.BINS,
              **{f"{v}_shape_n2": res[v][2]["shape"] for v in res},
-             **{f"{v}_truth": res[v]["truth_shape"] for v in res})
+             **{f"{v}_truth": res[v]["truth_shape"] for v in res if "truth_shape" in res[v]})
 
 
 def _tojson(x):
@@ -534,6 +561,156 @@ def _dump(summary, name):
     with open(p, "w") as f:
         json.dump(_tojson(summary), f, indent=1)
     print(f"      -> {p.relative_to(REPO)}")
+
+
+
+# ------------------------------------------------------------------------------ combination
+def combine():
+    """Add the response-model term to the nominal result (unfold_mod.py outputs) and plot.
+
+    Term = envelope over the alternative generators of |unfolded(Pythia 8 variant + model) -
+    unfolded(Pythia 6 + model)| at n = 2, per R_L bin for shapes and per pT bin for the
+    half-rise; for the 700-1000 / 375-450 ratio the larger |shift|. It is added in quadrature
+    to the systematic uncertainty of mod_unfolding_results.md.
+    """
+    tables = REPO / "results" / "tables"
+    with open(tables / "response_model_summary.json") as f:
+        rm = json.load(f)
+    with open(tables / "mod_unfolding_summary.json") as f:
+        nom = json.load(f)["ch1"]
+    un = np.load(tables / "eec_mod2011_unfolded.npz")
+    alt = np.load(tables / "eec_mod2011_response_model.npz")
+    shp, tot = un["ch1_shape"], un["ch1_tot"]
+    # the term: Pythia 8 responses with the common (Pythia 6 + model) prior, see unfold_all
+    variants = [v for v in ("p8m_p6prior", "p8cr_p6prior") if f"{v}_shape_n2" in alt.files]
+    # per R_L bin: the ratio (Pythia 8 variant + model) / (Pythia 6 + model) is smoothed with
+    # the polynomial of the stress test (unfold_mod.smooth_ratio), weighted by the statistical
+    # error of the Pythia 8 response (group resampling). The raw per-bin |difference| also
+    # contains that noise (largest at R_L ~ 1e-3) and is kept only as an upper bound.
+    raw = np.max([np.abs(alt[f"{v}_shape_n2"] - alt["p6m_shape_n2"]) for v in variants], 0)
+    smooth = []
+    for v in variants:
+        a_, b_ = alt[f"{v}_shape_n2"], alt["p6m_shape_n2"]
+        st = np.asarray(rm["unfold"][v]["resp_stat_shape"], float)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            rel = np.where(a_ > 0, st / a_, np.inf)
+        smooth.append(np.array([np.abs(U.smooth_ratio(a_[k], b_[k], rel[k]) - 1) * shp[k]
+                                for k in range(4)]))
+    d_shape = np.max(smooth, 0)
+    d_hr = np.max([np.abs(rm["diffs"][f"{v} - p6m"]["hr"]) for v in variants], 0)
+    d_ratio = max(abs(rm["diffs"][f"{v} - p6m"]["ratio"]) for v in variants)
+    hr, hr_stat = np.array(nom["hr"]), np.array(nom["hr_stat"])
+    hr_syst_old = np.array(nom["hr_tot_syst"])
+    hr_syst = np.sqrt(hr_syst_old**2 + d_hr**2)
+    ratio, r_stat, r_syst_old = nom["hr_ratio"][:3]
+    r_syst = float(np.hypot(r_syst_old, d_ratio))
+    tot_new = np.sqrt(tot**2 + d_shape**2)
+    py8 = U.pythia8_shapes([str(tables / f"eec_pythia_mod2011_ch1_s{s}.npz")
+                            for s in (12345, 12346, 12347, 12348)])
+    p8 = np.array([eec_mod.shape(x, U.BINS) for x in py8[0]])
+    with np.errstate(divide="ignore", invalid="ignore"):
+        vs_p8 = U.region_means(shp / p8)
+        err_old = U.region_means(tot / p8)
+        err_new = U.region_means(tot_new / p8)
+        term_regions = U.region_means(d_shape / shp)
+        term_regions_raw = U.region_means(raw / shp)
+        err_raw = U.region_means(np.sqrt(tot**2 + raw**2) / p8)
+    out = {"term_regions": term_regions, "term_regions_raw": term_regions_raw,
+           "vs_pythia8_err_raw_term": err_raw, "term_hr": d_hr, "term_ratio": d_ratio,
+           "hr": hr, "hr_stat": hr_stat, "hr_syst_old": hr_syst_old, "hr_syst": hr_syst,
+           "ratio": (ratio, r_stat, r_syst_old, r_syst),
+           "resp_stat_ratio": {v: rm["unfold"][v]["resp_stat_ratio"] for v in variants},
+           "vs_pythia8": vs_p8, "vs_pythia8_err_old": err_old, "vs_pythia8_err": err_new}
+    print("  response-model term, mean |shift|/shape per region (R_L < 0.01 | 0.01-0.1 | "
+          "0.1-0.5), pT bins: " + " | ".join(" ".join(f"{x:.3f}" for x in term_regions[:, j])
+                                             for j in range(3)))
+    print("  (raw per-bin envelope, upper bound: " + " | ".join(
+        " ".join(f"{x:.3f}" for x in term_regions_raw[:, j]) for j in range(3)) + ")")
+    print("  half-rise [GeV]: " + "  ".join(
+        f"{a:.2f} ± {b:.2f} ± {c:.2f} (was ± {e:.2f})"
+        for a, b, c, e in zip(hr, hr_stat, hr_syst, hr_syst_old)))
+    print(f"  ratio 700-1000 / 375-450: {ratio:.3f} ± {r_stat:.3f} (stat) ± {r_syst:.3f} (syst; "
+          f"was ± {r_syst_old:.3f}); response-model term {d_ratio:.3f}, statistical noise of "
+          "the Pythia 8 response " + ", ".join(f"{v} {x:.3f}" for v, x in
+                                              out["resp_stat_ratio"].items()))
+    print("  unfolded / Pythia 8, R_L < 0.01: " + "  ".join(
+        f"{a:.2f} ± {b:.2f} (was ± {c:.2f}, {(a - 1) / b:.1f} sigma)"
+        for a, b, c in zip(vs_p8[:, 0], err_new[:, 0], err_old[:, 0])))
+    print("  (with the raw per-bin envelope instead: ± " + " ".join(
+        f"{b:.2f}" for b in err_raw[:, 0]) + ")")
+    _dump(out, "response_model_combined.json")
+    _plot(rm, alt, un, out)
+    return out
+
+
+def _plot(rm, alt, un, comb):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from jeteec import plot as plot_mod
+    plot_mod.use_style("CMS")
+    c = U.CENTRES
+    labs = ["375-450", "450-550", "550-700", "700-1000"]
+    fig, axs = plt.subplots(1, 3, figsize=(21, 6.4))
+    # (a) validation: model applied to SIM-gen / SIM-reco
+    sh = {k: np.asarray(v, float) for k, v in rm["validation"]["shapes"].items()}
+    ax = axs[0]
+    for k in range(4):
+        ax.plot(c, sh["full"][k] / sh["SIM-reco"][k], color=f"C{k}", label=f"model, {labs[k]} GeV")
+        ax.plot(c, sh["not calibrated"][k] / sh["SIM-reco"][k], color=f"C{k}", ls=":", lw=1)
+    ax.plot([], [], color="k", ls=":", lw=1, label="model, not calibrated")
+    ax.axhline(1, color="0.5", lw=0.8)
+    ax.set_xscale("log")
+    ax.set_ylim(0.8, 1.25)
+    ax.set_xlabel(r"$R_L$")
+    ax.set_ylabel("(model on SIM-gen) / SIM-reco", fontsize=15)
+    ax.set_title("(a) simplified detector vs GEANT4, same jets", fontsize=13)
+    ax.legend(fontsize=9, loc="upper left")
+    # (b) unfolded data with each response, relative to the nominal
+    ax = axs[1]
+    ref = un["ch1_shape"]
+    for k, ls in ((0, "-"), (3, "--")):
+        for v, col, lab in (("p6m", "C2", "Pythia 6 + model"),
+                            ("p8m_p6prior", "C1", "Pythia 8 + model"),
+                            ("p8cr_p6prior", "C4", "Pythia 8 CR off + model")):
+            ax.plot(c, alt[f"{v}_shape_n2"][k] / ref[k], color=col, ls=ls,
+                    label=f"{lab}, {labs[k]}")
+        ax.fill_between(c, 1 - un["ch1_tot"][k] / ref[k], 1 + un["ch1_tot"][k] / ref[k],
+                        color="k", alpha=0.08 if k == 0 else 0.0, lw=0)
+    ax.axhline(1, color="0.5", lw=0.8)
+    ax.set_xscale("log")
+    ax.set_ylim(0.8, 1.25)
+    ax.set_xlabel(r"$R_L$")
+    ax.set_ylabel("unfolded data / nominal (GEANT4)", fontsize=15)
+    ax.set_title("(b) data unfolded with other responses (n = 2, prior: Pythia 6 + model)",
+                 fontsize=12)
+    ax.legend(fontsize=8, ncol=2, loc="upper left")
+    # (c) half-rise vs pT
+    ax = axs[2]
+    x = np.array([412.5, 500.0, 625.0, 850.0])
+    hr = np.asarray(comb["hr"])
+    e_old = np.hypot(comb["hr_stat"], comb["hr_syst_old"])
+    e_new = np.hypot(comb["hr_stat"], comb["hr_syst"])
+    ax.errorbar(x, hr, yerr=e_new, fmt="o", color="k", capsize=4, ms=7,
+                label="data, nominal (stat + syst incl. response model)")
+    ax.errorbar(x, hr, yerr=e_old, fmt="none", color="k", capsize=0, lw=3,
+                label="without the response-model term")
+    for i, (v, col, lab) in enumerate((("p6m", "C2", "Pythia 6 + model"),
+                                       ("p8m_p6prior", "C1", "Pythia 8 + model"),
+                                       ("p8cr_p6prior", "C4", "Pythia 8 CR off + model"))):
+        ax.plot(x + 10 * (i + 1), rm["unfold"][v]["2"]["hr"], "s", mfc="none", color=col,
+                label=f"data unfolded with {lab}")
+    ax.set_xlabel("jet pT bin centre [GeV]")
+    ax.set_ylabel(r"half-rise $R_L \langle p_T \rangle$ [GeV]", fontsize=15)
+    ax.set_ylim(1.8, 3.6)
+    ax.set_title("(c) half-rise, nominal and alternative responses", fontsize=13)
+    ax.legend(fontsize=8, loc="upper left")
+    fig.tight_layout()
+    outp = REPO / "results" / "figures" / "eec_mod2011_response_model.png"
+    plot_mod.save(fig, str(outp))
+    plt.close(fig)
+    print(f"  figure -> {outp.relative_to(REPO)}")
 
 
 if __name__ == "__main__":

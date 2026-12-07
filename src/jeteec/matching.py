@@ -30,8 +30,12 @@ def _dphi(a, b):
     return (a - b + np.pi) % (2 * np.pi) - np.pi
 
 
-def match_particles(gen: ak.Array, reco: ak.Array, max_dr: float = 0.05):
+def match_particles(gen: ak.Array, reco: ak.Array, max_dr: float = 0.05, metric: str = "pt"):
     """One-to-one gen -> reco matching.
+
+    ``metric="pt"`` (default, the CMS rule) prefers the closest pT; ``metric="dr"`` prefers
+    the closest direction (used by ``jeteec.detmodel`` for angular residuals, where a
+    crosswise pT match between two close tracks would fake a residual of the pair size).
 
     Returns ``(gen_to_reco, reco_matched)`` as flat numpy arrays over all particles of all
     jets: ``gen_to_reco[k]`` is the *flat* index of the reco partner of flat gen particle
@@ -53,7 +57,9 @@ def match_particles(gen: ak.Array, reco: ak.Array, max_dr: float = 0.05):
     ij = ak.argcartesian({"g": gen, "r": reco}, axis=1, nested=True)
     dr2 = (c.g.eta - c.r.eta) ** 2 + _dphi(c.g.phi, c.r.phi) ** 2
     ok = (dr2 < max_dr**2) & (c.r.charge == c.g.charge)
-    metric = abs(c.r.pt - c.g.pt) / c.g.pt
+    if metric not in ("pt", "dr"):
+        raise ValueError("metric must be 'pt' or 'dr'")
+    metric = abs(c.r.pt - c.g.pt) / c.g.pt if metric == "pt" else dr2
     # flat list of allowed candidates (gen flat index, reco flat index, metric)
     jet = ak.broadcast_arrays(ak.local_index(ij, axis=0), ij["g"])[0]
     okf = ak.to_numpy(ak.flatten(ok, axis=None))

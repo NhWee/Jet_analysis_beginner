@@ -34,6 +34,18 @@ def test_track_environment_density():
     assert dens.tolist() == [2, 2, 2, 0]
 
 
+def test_neighbour_direction_and_frame_round_trip():
+    p = _parts([[(5, 0.0, 0.0, 1), (5, 0.003, 0.004, 1)], [(3, 1.0, 1.0, 1)]])
+    _, _, u = dm.track_environment(p, with_direction=True)
+    np.testing.assert_allclose(u, [[0.6, 0.8], [-0.6, -0.8], [1.0, 0.0]])
+    # a shift of (0.003, 0.004) is +0.005 towards the neighbour for the first particle
+    par, perp = dm.to_frame(np.array([0.003]), np.array([0.004]), u[:1])
+    np.testing.assert_allclose([par[0], perp[0]], [0.005, 0.0], atol=1e-15)
+    de, dp = dm.from_frame(np.array([0.001, -0.2]), np.array([0.002, 0.3]), u[:2])
+    back = dm.to_frame(de, dp, u[:2])
+    np.testing.assert_allclose(back, [[0.001, -0.2], [0.002, 0.3]], atol=1e-15)
+
+
 def test_jet_axis_pt_weighted_and_phi_wrap():
     p = _parts([[(1, 0.0, 0.0, 1), (3, 0.4, 0.0, 1)],
                 [(2, 0.0, np.pi - 0.1, 1), (2, 0.0, -np.pi + 0.1, 1)]])

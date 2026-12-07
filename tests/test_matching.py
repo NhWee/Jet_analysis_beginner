@@ -99,3 +99,16 @@ def test_jet_failing_reco_selection_is_a_miss_only():
                                  n_reco_jet_bins=1)
     assert out["T"][0, 0] == pytest.approx(0.375)
     assert out["R"].sum() == 0 and out["M"].sum() == 0
+
+
+def test_match_particles_dr_metric_prefers_direction():
+    # gen 10 GeV at eta 0; reco A: 10 GeV at eta 0.03, reco B: 6 GeV at eta 0.001
+    gen = ak.Array([[{"pt": 10.0, "eta": 0.0, "phi": 0.0, "charge": 1}]])
+    reco = ak.Array([[{"pt": 10.0, "eta": 0.03, "phi": 0.0, "charge": 1},
+                      {"pt": 6.0, "eta": 0.001, "phi": 0.0, "charge": 1}]])
+    g2r, _ = matching.match_particles(gen, reco, 0.05)
+    assert g2r.tolist() == [0]                       # closest pT
+    g2r, _ = matching.match_particles(gen, reco, 0.05, metric="dr")
+    assert g2r.tolist() == [1]                       # closest direction
+    with pytest.raises(ValueError):
+        matching.match_particles(gen, reco, 0.05, metric="x")

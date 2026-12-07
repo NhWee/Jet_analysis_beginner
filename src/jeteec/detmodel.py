@@ -16,8 +16,10 @@ second, independent response (docs/mod_unfolding_followups.md). Four ingredients
    directly as a true efficiency double counts them). "Has a partner" uses the matching of :mod:`jeteec.matching` (same charge,
    dR < 0.05, closest pT), on GEN pT > ``GEN_PT_MIN`` and reco pT > ``RECO_PT_MIN`` so that
    particles near the analysis threshold (1 GeV) can migrate across it.
-2. **Resolution**: joint residuals (ln(pT_reco/pT_gen), d eta, d phi) of matched particles,
-   resampled from the measured ones in the same (pT_gen, coarse dR_nn, coarse n_0.01) bin
+2. **Resolution**: joint residuals (ln(pT_reco/pT_gen), angular shift towards / across the
+   direction of the nearest neighbour) of matched particles to their angularly closest reco
+   partner,
+   resampled from the measured ones in the same (pT_gen, dR_nn, coarse n_0.01) bin
    (correlations and tails kept, no Gaussian assumption).
 3. **Fakes**: reco particles with pT > 1 GeV without a GEN partner. Their number per jet is
    Poisson with the measured mean per GEN-jet pT bin. Each is drawn from the measured fakes
@@ -49,7 +51,8 @@ PT_EDGES = np.array([0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0, 24.0, 3
                      1e5])
 NN_EDGES = np.array([0.0, 0.001, 0.002, 0.003, 0.005, 0.0075, 0.01, 0.015, 0.02, 0.03, 0.05,
                      0.1, 1e3])
-RES_NN_EDGES = np.array([0.0, 0.003, 0.01, 0.03, 1e3])   # coarse dR_nn bins for residuals
+RES_NN_EDGES = np.array([0.0, 0.001, 0.002, 0.003, 0.005, 0.0075, 0.01, 0.015, 0.02, 0.03,
+                         0.05, 1e3])                     # dR_nn bins for residuals
 DENS_DR = 0.01             # local density: other GEN particles (pT > GEN_PT_MIN) within this dR
 DENS_EDGES = np.array([0, 1, 2, 3, 4, 6, 10**6])
 RES_DENS_EDGES = np.array([0, 2, 4, 10**6])              # coarse density bins for residuals
@@ -74,19 +77,40 @@ def nearest_neighbour_dr(parts: ak.Array) -> np.ndarray:
     return track_environment(parts)[0]
 
 
-def track_environment(parts: ak.Array, dr=DENS_DR):
-    """Flat arrays (dR to the nearest other particle, number of other particles within ``dr``)."""
+def track_environment(parts: ak.Array, dr=DENS_DR, with_direction=False):
+    """Flat arrays (dR to the nearest other particle, number of other particles within ``dr``).
+
+    With ``with_direction`` also the unit vector (d eta, d phi) towards the nearest other
+    particle, shape (n, 2); (1, 0) for a particle alone in its jet.
+    """
     n = int(ak.sum(ak.num(parts)))
     nn = np.full(n, NO_NEIGHBOUR)
     dens = np.zeros(n, np.int64)
+    u = np.tile([1.0, 0.0], (n, 1))
     if n == 0:
-        return nn, dens
-    _, i, j, R, _, _ = matching._pairs(parts)
+        return (nn, dens, u) if with_direction else (nn, dens)
+    _, i, j, R, _, (_, eta, phi, _) = matching._pairs(parts)
     np.minimum.at(nn, i, R)
     np.minimum.at(nn, j, R)
     c = R < dr
     dens += np.bincount(i[c], minlength=n) + np.bincount(j[c], minlength=n)
+    if with_direction:
+        for a, b in ((i, j), (j, i)):
+            hit = (R == nn[a]) & (R > 0)
+            d = np.stack([eta[b[hit]] - eta[a[hit]], _wrap(phi[b[hit]] - phi[a[hit]])], 1)
+            u[a[hit]] = d / R[hit][:, None]
+        return nn, dens, u
     return nn, dens
+
+
+def to_frame(d_eta, d_phi, u):
+    """Components of (d_eta, d_phi) along u and perpendicular to it (u rotated by +90 deg)."""
+    return d_eta * u[:, 0] + d_phi * u[:, 1], -d_eta * u[:, 1] + d_phi * u[:, 0]
+
+
+def from_frame(par, perp, u):
+    """Inverse of :func:`to_frame`."""
+    return par * u[:, 0] - perp * u[:, 1], par * u[:, 1] + perp * u[:, 0]
 
 
 def _eff_cell(pt, nn, dens):
@@ -135,7 +159,7 @@ def measure(gen: ak.Array, reco: ak.Array, gen_jet_bin, jet_w, n_jet_bins, rng, 
     gjet, rjet = np.repeat(np.arange(len(ng)), ng), np.repeat(np.arange(len(nrc)), nrc)
     gpt, geta, gphi = (matching._flat(g, k) for k in ("pt", "eta", "phi"))
     rpt, reta, rphi = (matching._flat(r, k) for k in ("pt", "eta", "phi"))
-    nn, dens = track_environment(g)
+    nn, dens, u = track_environment(g, with_direction=True)
     pb, nb, db = _eff_cell(gpt, nn, dens)
     shape = (len(PT_EDGES) - 1, len(NN_EDGES) - 1, len(DENS_EDGES) - 1, n_jet_bins)
     cell = ((pb * shape[1] + nb) * shape[2] + db) * shape[3] + np.clip(jb[gjet], 0, n_jet_bins - 1)
@@ -146,11 +170,20 @@ def measure(gen: ak.Array, reco: ak.Array, gen_jet_bin, jet_w, n_jet_bins, rng, 
     num = np.bincount(cell[m], weights=wg[m], minlength=size).reshape(shape)
     cnt = np.bincount(cell, minlength=size).reshape(shape).astype(float)
 
-    # residual pools per (pT bin, coarse dR_nn bin, coarse density bin)
+    # residual pools per (pT bin, coarse dR_nn bin, coarse density bin). Residuals are taken
+    # to the *angularly* closest reco partner of every particle that has a (pT-closest) match:
+    # two close tracks matched crosswise by the pT rule would otherwise give residuals of the
+    # size of their separation, and resampling those independently destroys close pairs
+    # (a dip of 20% at R_L ~ 0.005-0.01 in the first version, docs). Rerunning the pT
+    # matching on the model output recreates the crosswise matches by itself.
+    g2r_dr, _ = matching.match_particles(g, r, 0.05, metric="dr")
     rb = _res_bin(gpt, nn, dens)
-    res = np.stack([np.log(rpt[g2r[m]] / gpt[m]), reta[g2r[m]] - geta[m],
-                    _wrap(rphi[g2r[m]] - gphi[m])], axis=1)
-    rbm, wm = rb[m], wg[m]
+    mr_ = m & (g2r_dr >= 0)
+    # angular residual in the frame of the nearest neighbour: (towards it, perpendicular)
+    par, perp = to_frame(reta[g2r_dr[mr_]] - geta[mr_], _wrap(rphi[g2r_dr[mr_]] - gphi[mr_]),
+                         u[mr_])
+    res = np.stack([np.log(rpt[g2r_dr[mr_]] / gpt[mr_]), par, perp], axis=1)
+    rbm, wm = rb[mr_], wg[mr_]
     pool_bin, pool_res, pool_w = [], [], []
     for b in np.unique(rbm):
         idx = np.nonzero(rbm == b)[0]
@@ -301,7 +334,7 @@ class Model:
         ng = ak.to_numpy(ak.num(g))
         gjet = np.repeat(np.arange(len(ng)), ng)
         gpt, geta, gphi, gq = (matching._flat(g, k) for k in ("pt", "eta", "phi", "charge"))
-        nn, dens = track_environment(g)
+        nn, dens, u = track_environment(g, with_direction=True)
         jb = np.clip(np.asarray(gen_jet_bin, np.int64), 0, self.eff.shape[3] - 1)[gjet]
         keep = rng.random(len(gpt)) < self.eff[(*_eff_cell(gpt, nn, dens), jb)]
         if smear:
@@ -309,8 +342,9 @@ class Model:
         else:
             res = np.zeros((int(keep.sum()), 3))
         pt = gpt[keep] * np.exp(res[:, 0])
-        eta = geta[keep] + res[:, 1]
-        phi = _wrap(gphi[keep] + res[:, 2])
+        de, dp = from_frame(res[:, 1], res[:, 2], u[keep])
+        eta = geta[keep] + de
+        phi = _wrap(gphi[keep] + dp)
         q = gq[keep]
         jet = gjet[keep]
         if fakes:
