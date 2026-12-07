@@ -275,14 +275,15 @@ def region_abs(x):
 
 
 def slope(r, rng=FIT_RANGE):
-    """d ln(ratio) / d ln R_L fitted over ``rng``, per replica and pT bin -> (B, NPT).
+    """d(ratio) / d ln R_L fitted over ``rng``, per replica and pT bin -> (B, NPT).
 
-    Weighted least squares with per-bin weights 1/sigma^2 of ln(ratio) (bootstrap), the same
-    weights for every replica.
+    The slope of arXiv:2402.13864 ("Delta(E3C/E2C) / Delta log x_L"; at LL the ratio is
+    approximately linear in alpha_s ln x_L). Weighted least squares with per-bin weights
+    1/sigma^2 of the ratio (bootstrap), the same weights for every replica.
     """
     m = region_mask(*rng)
     x = np.log(CENTRES[m])
-    y = np.log(r[..., m])
+    y = r[..., m]
     sig = np.nanstd(y[1:], 0, ddof=1)                      # (NPT, nbins)
     out = np.zeros(r.shape[:2])
     for k in range(r.shape[1]):
@@ -376,7 +377,7 @@ def analyse(A):
                                "regions": v, "regions_err": e, "slope": sl, "slope_err": sle,
                                "mean_pt": mpt}
         print(f"    {lab:20s} ratio {_fmt_rows(v, e)}")
-        print(f"    {'':20s} slope d ln(E3C/E2C)/d ln R_L in {FIT_RANGE}: "
+        print(f"    {'':20s} slope d(E3C/E2C)/d ln R_L in {FIT_RANGE}: "
               + " ".join(f"{a_:.4f}±{b_:.4f}" for a_, b_ in zip(sl, sle))
               + "; <pT> " + " ".join(f"{x:.0f}" for x in mpt))
     # hadronisation on/off (all particles) and charged vs all
@@ -567,7 +568,7 @@ def plots(A, S):
         ax.errorbar(x + 32, h["slope_had"][0], yerr=h["slope_had"][1], fmt="D", color="C4",
                     capsize=3, label="Pythia 8, hadron level (all)")
     ax.set_xlabel("jet pT [GeV]")
-    ax.set_ylabel(r"slope d ln(E3C/E2C) / d ln $R_L$, " + f"{FIT_RANGE[0]}-{FIT_RANGE[1]}",
+    ax.set_ylabel(r"slope d(E3C/E2C) / d ln $R_L$, " + f"{FIT_RANGE[0]}-{FIT_RANGE[1]}",
                   fontsize=14)
     ax.set_title("(b) slope in the perturbative region", fontsize=13)
     ax.legend(fontsize=9)
