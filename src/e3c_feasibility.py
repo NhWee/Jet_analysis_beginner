@@ -207,6 +207,10 @@ def p8_file(args):
         reco_pt = jpt * RM.sample_jet_ratio(merged, jpt, rng)
         mr = _apply_model(model, g, U.jet_bin(jpt, U.GEN_JET_EDGES), rng)
         levels["model_g"] = (*level_hists(mr), pt_bin(jpt), reco_pt)
+        # quark / gluon jets (hard-parton tag of pythia_jets.py), for the pT dependence
+        a = np.abs(d["flavour"])
+        for lab, sel in (("gen_quark", (a >= 1) & (a <= 6)), ("gen_gluon", a == 21)):
+            levels[lab] = (*hg, np.where(sel, pt_bin(jpt), -1), jpt)
     else:                                   # all-particle runs: charged subset as well
         ch = g[g.charge != 0]
         levels["ch_g"] = (*level_hists(ch), pt_bin(jpt), jpt)
@@ -380,6 +384,15 @@ def analyse(A):
         print(f"    {'':20s} slope d(E3C/E2C)/d ln R_L in {FIT_RANGE}: "
               + " ".join(f"{a_:.4f}±{b_:.4f}" for a_, b_ in zip(sl, sle))
               + "; <pT> " + " ".join(f"{x:.0f}" for x in mpt))
+    # quark / gluon jets separately (Pythia 8): is the fall of the slope with pT the coupling
+    # or the changing quark/gluon mix?
+    S["flavour"] = {}
+    for fl in ("quark", "gluon"):
+        a = p8[f"gen_{fl}"]
+        sl = val_err(slope(ratio(a)))
+        S["flavour"][fl] = {"slope": sl, "fraction": a["W"][0] / p8["gen_g"]["W"][0]}
+        print(f"    Pythia 8 {fl} jets: slope " + " ".join(f"{x:.4f}±{y:.4f}" for x, y in zip(*sl))
+              + "; jet fraction " + " ".join(f"{x:.3f}" for x in S["flavour"][fl]["fraction"]))
     # hadronisation on/off (all particles) and charged vs all
     if "had" in A and "nohad" in A:
         rh, rp = ratio(A["had"]["gen_g"]), ratio(A["nohad"]["gen_g"])
@@ -551,7 +564,7 @@ def plots(A, S):
     ax.plot([], [], "o", mfc="none", color="k", label="Pythia 8 (points)")
     ax.axvspan(*FIT_RANGE, color="0.9", zorder=0)
     ax.set_xscale("log")
-    ax.set_ylim(0, 0.5)
+    ax.set_ylim(0.6, 1.8)
     ax.set_xlabel(r"$R_L$")
     ax.set_ylabel("E3C / E2C (charged, $p_T$ > 1 GeV)", fontsize=15)
     ax.set_title("(a) generator level, per jet-pT bin", fontsize=13)
@@ -639,7 +652,7 @@ def plots(A, S):
     ax.plot([], [], color="k", lw=1, label="Pythia 6 SIM-reco")
     ax.axvspan(*FIT_RANGE, color="0.9", zorder=0)
     ax.set_xscale("log")
-    ax.set_ylim(0, 0.5)
+    ax.set_ylim(0.6, 1.8)
     ax.set_xlabel(r"$R_L$")
     ax.set_ylabel("E3C / E2C, detector level", fontsize=15)
     ax.set_title("(c) CMS 2011A data vs Pythia 6 + GEANT4", fontsize=13)
