@@ -61,9 +61,10 @@ E3C/E2C 타당성 점검 ✅ [e3c_feasibility.md](e3c_feasibility.md) (α_s 추�
 - 생성기: 기울기가 pT 와 함께 감소, 쿼크·글루온 jet 각각 안에서 15–16% (1-loop running 8.5% 보다 큼, 정성적 일치만). 데이터 최고 pT bin 기울기 0.206 ± 0.005 vs SIM-reco 0.186 (통계만, 추적 필요)
 - 공개 EEC 라이브러리(pkomiske `eec` 0.2.0, Cython 재생성 후 빌드)와 교차 검증: N = 2, 3 모두 jet 단위 ≤ 7e-15, 합 ≤ 1.1e-13 로 일치. contact 항이 섭동 영역 비율의 25–45%, 빼면 기울기 25–36% 변화 → 이론 규약 일치 필수
 - 통계 오차를 event 단위 bootstrap 으로 재계산 (기본값으로 변경): jet 단위와 오차 비 0.995 ± 0.007 (96 항목, 200 replica) → 같은 event 두 jet 의 상관은 무시 가능. 독립 Pythia 8 run 12개의 퍼짐으로 오차 검증 χ²/ndf 77/80. 이전의 "기울기 오차 최대 2배 과소평가" 우려는 철회 (2.4σ 는 4 bin 중 하나, 우연 확률 약 4%)
-- 판단: 비율 값은 bin-by-bin 보정으로 충분, 기울기는 2D unfolding + 기울기 closure 가 다음 단계
+- **2D unfolding (E2C·E3C 각각, triplet 응답 새로 구현) 과 기울기 closure** ✅: SIM split closure 기울기 편향 < 0.0003 (< 0.2%). 다른 생성기 응답으로는 0.7–3.6% 남고 반복 수로 줄지 않음 → prior 가 아니라 응답의 생성기 의존성. 데이터 unfolded 기울기 0.1976 / 0.1857 / 0.1723 / 0.1745 (± 통계 0.001–0.005 ± 계통 0.003–0.006), bin-by-bin 과 0.0011 안에서 일치. 700–1000 GeV 는 Pythia 6 보다 0.024 높음 (3.0σ, 추적·JES·prior 계통 미포함)
+- 판단: 비율 값·기울기 모두 bin-by-bin 보정으로 충분 (2D unfolding 과 일치). 남은 것은 unfolded 비율의 추적 효율·JES/JER·prior 계통
 
-다음 할 일 (E3C): 이론 예측 조건 상의 (7 TeV, R = 0.5, charged, ΣpT 정규화, contact 항, pT 구간), E2C·E3C 2D unfolding 과 기울기 closure, event 단위 bootstrap.
+다음 할 일 (E3C): 이론 예측 조건 상의 (7 TeV, R = 0.5, charged, ΣpT 정규화, contact 항, pT 구간), event 단위 bootstrap.
 
 다음 할 일: 데이터에서 q/g 비율을 재는 방법(예: 전방/중앙 jet 비교) 또는 q/g 분리 관측량. Herwig 등 다른 생성기 + 간이 모형으로 응답 envelope 넓히기, 더 많은 Pythia 8 통계(응답 잡음 ±0.02–0.045). jet pT 스펙트럼까지 unfolding 해서 jet 당 절대 정규화. 큰 각도 data/Pythia 6 잔여(1.10–1.16)의 원인.
 

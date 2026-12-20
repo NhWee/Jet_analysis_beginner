@@ -428,16 +428,113 @@ binned in corrected jet pT. Compared with Pythia 6 SIM-reco (GEANT4).
   - The correction is 1.4–1.9%, and its generator dependence is ≤ 0.3%, consistent with zero.
   - Jet-pT migration is included (GEN-binned truth over reco-binned reco).
   - A response matrix would correct a 2% effect whose model dependence is already negligible.
-- **For the slope: bin-by-bin is acceptable as a first step, but not checked enough to be final.**
+- **For the slope: bin-by-bin is also enough, as the 2D unfolding of §6a shows.**
   - The correction is a tilt of 11–25% of the slope. Bin-by-bin assumes the generator's R_L and
     pT dependence of the ratio.
-  - The generator test bounds that assumption to ≤ 3% of the slope. But the model reproduces the
-    GEANT4 slope correction only to 15–25% at high pT.
-  - Recommended for the next step: a 2D (jet pT × R_L) unfolding of E2C and E3C separately, with
-    a closure test of the ratio and of its slope. That is the CMS approach (3D including the
-    energy weight).
+  - The 2D unfolding with the same response gives the same slopes within 0.0011 (§6a).
 - **R_L < 0.05: not needed for α_s.** The ratio there carries the transition and needs a full
   response, like the E2C.
+
+### 6a. 2D unfolding of E2C and E3C, and closure of the slope (2026-12-20)
+
+`src/unfold_e3c.py` unfolds the E2C and the E3C separately: 2D D'Agostini in (jet pT × R_L), the
+method of `unfold_mod.py`. The ratio in a gen jet bin is unfolded E3C / unfolded E2C. Both are
+sums over the same jets, so the number of jets cancels.
+
+**Response**
+- **E2C:** the pair response of `unfold_mod.py` (`matching.pair_response`).
+- **E3C: a new triplet response** (`jeteec.e3c.triplet_response`).
+  - Same particle matching: same charge, ΔR < 0.05, closest pT, one to one.
+  - A gen entry is matched when all of its particles are matched. Its reco image is the entry of
+    their partners. Contact terms are included.
+  - Tests: diagonal for a perfect detector, and identical to a brute-force loop over all
+    ordered triples (with losses, shifts and fakes) to 10⁻¹³.
+  - Matched gen weight: 72% for the E3C against 77% for the E2C (SIM170), because a triplet
+    needs three matched particles.
+- **Four responses**, each with 20 random sub-samples:
+  - `geant`: MOD SIM, the nominal response;
+  - `p6m`: Pythia 6 + simplified model;
+  - `p8m`: Pythia 8 + model;
+  - `p8cr`: Pythia 8 CR off + model.
+- **Iterations.** The stopping rule of `unfold_mod.py` (first n with p > 0.05 between
+  consecutive iterations, event-bootstrap errors) chooses **n = 2 for both E2C and E3C** in the
+  data.
+- **Slope fit:** as before, R_L 0.05–0.4, with weights from the data-bootstrap error of the
+  unfolded ratio.
+
+![2D unfolding](../results/figures/eec_e3c_unfolded.png)
+
+**Closure 1: SIM split.** The response comes from 10 sub-samples, and the pseudo-data and truth
+from the other 10. 30 random splits.
+
+| response | n | ratio bias, 0.05–0.4 | slope bias (unfolded − truth) |
+|---|---|---|---|
+| GEANT4 | 2 | −0.01 / −0.01 / +0.01 / −0.02% (± 0.01–0.02) | +0.0001 / −0.0000 / −0.0001 / +0.0000 (± 0.0002–0.0003) |
+| Pythia 6 + model | 2 | +0.01 / −0.00 / −0.02 / +0.04% | −0.0002 / −0.0001 / +0.0001 / −0.0001 (± 0.0001–0.0002) |
+
+- Identical for n = 1 … 8.
+- **The method closes on its own generator** to < 0.0003 in the slope (< 0.2%) and < 0.05% in
+  the ratio.
+
+**Closure 2: a different truth (stress test).** Pseudo-data of one generator + model are unfolded
+with the response of another. The truth slopes differ by 0.014–0.018 (7–12%).
+
+| pseudo-data, response | truth slope | slope bias, n = 2 (± response stat) | ratio bias, 0.05–0.4, n = 2 |
+|---|---|---|---|
+| Pythia 8, Pythia 6 response | 0.210 / 0.197 / 0.184 / 0.169 | +0.0013 / +0.0011 / +0.0041 / +0.0058 (± 0.0004–0.0008) | +0.06 / +0.06 / −0.13 / −0.11% |
+| Pythia 8 CR off, Pythia 6 response | 0.210 / 0.196 / 0.184 / 0.180 | +0.0008 / −0.0015 / −0.0035 / +0.0008 (± 0.0004–0.0007) | −0.07 / +0.12 / −0.16 / +0.01% |
+| Pythia 6, Pythia 8 response | 0.195 / 0.183 / 0.169 / 0.151 | −0.0014 / −0.0012 / −0.0044 / −0.0061 (± 0.0019–0.0023) | −0.06 / −0.05 / +0.14 / +0.11% |
+
+- **The slope does not close exactly with a foreign response.**
+  - The bias is up to 0.006, which is 0.7–3.6% of the slope.
+  - Of the difference between the truth and the prior (Pythia 8 − Pythia 6), the unfolding
+    recovers 91 / 92 / 73 / 67%.
+  - Without unfolding, the reco-level slope is off by 0.02–0.04.
+- **The bias does not shrink with iterations** (n = 1 → 8: +0.0047 → +0.0056 at 700–1000 GeV).
+  - Prior dependence would fall as n grows. This bias is therefore a **generator dependence of the
+    response itself**. With the same detector model, Pythia 8 and Pythia 6 jets have different
+    track densities, so different two-track losses at the same R_L.
+  - That is the response-model term, measured here in its own way. Its size agrees with the
+    shift of the unfolded data below.
+- The ratio values close to ≤ 0.2% in every case.
+
+**Data, unfolded** (GEANT4 response, n = 2, charged pT > 1 GeV):
+
+| | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| **slope, 2D unfolded** | **0.1976** | **0.1857** | **0.1723** | **0.1745** |
+| statistical (event bootstrap of data, 100) | 0.0009 | 0.0015 | 0.0024 | 0.0052 |
+| response statistics (sub-samples, 50) | 0.0005 | 0.0005 | 0.0007 | 0.0008 |
+| response model: p8m − p6m / p8cr − p6m (common prior) | +0.0048 / +0.0001 | −0.0007 / +0.0030 | −0.0047 / +0.0033 | −0.0053 / −0.0022 |
+| iterations, n = 3 − n = 2 | +0.0001 | +0.0001 | −0.0002 | +0.0021 |
+| **systematic (response model ⊕ iterations ⊕ response stat)** | **0.0048** | **0.0030** | **0.0048** | **0.0058** |
+| bin-by-bin, same response | 0.1973 | 0.1856 | 0.1719 | 0.1734 |
+| Pythia 6 (SIM gen) / Pythia 8 / Pythia 8 CR off | 0.195 / 0.210 / 0.210 | 0.183 / 0.197 / 0.196 | 0.169 / 0.184 / 0.184 | 0.151 / 0.169 / 0.180 |
+
+The ratio values at 0.05–0.4 are 1.305 / 1.319 / 1.331 / 1.347 (± 0.001–0.003). The response-model
+shift of the values is ≤ 0.27%.
+
+**What this shows**
+- **The slope closes on its own generator. With another generator, the residual is 0.7–3.6% of the
+  slope, and it is a response-model effect, not a prior effect.**
+  - The response-model term of the unfolded data slope is 0.0030–0.0053 (1.6–3.0% of the slope).
+  - That is close to the bin-by-bin estimate of §5 (0.0013–0.0047, 0.7–3.1%).
+- **Bin-by-bin was enough.** The 2D unfolding and bin-by-bin with the same response agree within
+  0.0011 in the slope.
+  - The jet-pT migration and the R_L migration that the matrix handles do not change the slope
+    beyond this.
+- **Iterations:** the slope is stable from n = 2 onwards (≤ 0.0004), except 700–1000 GeV
+  (+0.0021 per step at first, within its statistical error of 0.005).
+- **The data slope falls less with pT than the generators.**
+  - From 405 to 783 GeV it falls by 0.023 (12%), against 0.045 (23%) for Pythia 6 and 0.041
+    (20%) for Pythia 8.
+  - In the first three bins the data are 0.002–0.004 above Pythia 6. In 700–1000 GeV they are
+    0.024 above, which is 3.0σ (statistical ⊕ the systematics above).
+  - This is the high-pT observation of the detector-level comparison in §6, now at particle
+    level.
+  - Not included: tracking efficiency, JES, JER and prior systematics (evaluated for the E2C in
+    mod_unfolding_results.md, not yet for the ratio). They are needed before the 700–1000 GeV
+    point can be called a result.
 
 ## 7. Verdict and what α_s needs
 
@@ -451,7 +548,8 @@ binned in corrected jet pT. Compared with Pythia 6 SIM-reco (GEANT4).
 | detector correction, 0.05–0.4 (slope) | – | 11–25% of the slope |
 | **response-model term, 0.01–0.05** | 1.1–4.1% | **0.3–0.7%** |
 | **response-model term, 0.05–0.4 (values)** | 2.7–4.9% | **≤ 0.3%** (consistent with 0) |
-| **response-model term, slope** | – | **0.7–3.1% of the slope** |
+| **response-model term, slope** | – | **0.7–3.1% of the slope** (bin-by-bin); **1.6–3.0%** (2D unfolded data, §6a) |
+| slope closure, foreign response (2D unfolding) | – | 0.7–3.6% of the slope |
 | hadronisation, 0.05–0.4 (values) | 20–23% | 1–2% |
 | hadronisation, slope | – | up to 15% per bin (± 5%) |
 
@@ -492,16 +590,20 @@ model's own error is assumed.
    q/g fraction enters the prediction.
 
 **What else is needed before an extraction**
-- A 2D unfolding of E2C and E3C (or of the ratio with its slope), with closure on the slope.
+- Tracking-efficiency, JES/JER and prior systematics of the unfolded ratio and slope (§6a), as
+  for the E2C in mod_unfolding_results.md.
 - More Pythia 8 statistics, and Herwig/Sherpa if they can be made available, for the hadronisation
   and response terms.
-- The highest pT bin of the data (slope 0.206 ± 0.005 vs SIM-reco 0.186).
+- The highest pT bin of the data: unfolded slope 0.1745 ± 0.0052 ± 0.0058 against Pythia 6 0.151
+  (3.0σ), with the missing systematics.
 
 ## 8. Limitations
-- Bin-by-bin corrections only, no unfolding. The response-model term is the generator dependence
-  of a bin-by-bin correction, not of an unfolded result as in the followups. The E2C numbers here
-  (2.7–4.9% at 0.05–0.4) are therefore not identical to the followups' term (1.4–3.6% at 0.1–0.5
-  after unfolding), but the E2C and the ratio are compared in the same way.
+- §4–§6 use bin-by-bin corrections. The response-model term there is the generator dependence of
+  a bin-by-bin correction. The E2C numbers (2.7–4.9% at 0.05–0.4) are therefore not identical
+  to the followups' term (1.4–3.6% at 0.1–0.5 after unfolding), but the E2C and the ratio are
+  compared in the same way. §6a repeats the slope with a 2D unfolding and agrees.
+- The 2D unfolding has statistical, response-statistics, response-model and iteration
+  uncertainties only (§6a).
 - The simplified detector model's validity for the ratio rests on the SIM comparison (−0.6% in
   0.05–0.4). Its non-closure is assumed to cancel between generators.
 - Only charged particles. The CMS measurement uses all particles.
@@ -535,6 +637,9 @@ python src/e3c_feasibility.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800
     --p8cr data/interim/pythia_jets/croff_s32*.npz \
     --had data/interim/pythia_jets/allp_had_s*.npz --nohad data/interim/pythia_jets/allp_nohad_s*.npz \
     --data-files 3 --workers 3
+python src/unfold_e3c.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 \
+    SIM1400:2 SIM1800:2 --p8 data/interim/pythia_jets/nominal_s22*.npz \
+    --p8cr data/interim/pythia_jets/croff_s32*.npz --data-files 3 --workers 3   # §6a, about 40 min
 # §3a: the same with --bootstrap jet, and both with --n-boot 200, then
 python src/e3c_feasibility.py --compare-bootstraps              # 40 replicas
 python src/e3c_feasibility.py --n-boot 200 --compare-bootstraps # 200 replicas
