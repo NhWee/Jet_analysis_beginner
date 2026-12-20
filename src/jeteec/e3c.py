@@ -195,3 +195,109 @@ def brute_force(pt, eta, phi, bins=None, contact=True):
                 if b >= 0:
                     h[b] += z[i] * z[j] * z[k]
     return h
+
+
+def _scatter_hist(H, jet_bin, jet_weight, group, n_groups, n_jet_bins):
+    """Sum per-jet histograms H (n_jets, nR) into (n_groups, n_jet_bins * nR) by jet bin."""
+    n, nR = H.shape
+    out = np.zeros(n_groups * n_jet_bins * nR)
+    ok = jet_bin >= 0
+    if ok.any():
+        idx = ((group[ok] * n_jet_bins + jet_bin[ok]) * nR)[:, None] + np.arange(nR)[None, :]
+        out += np.bincount(idx.ravel(), weights=(H[ok] * jet_weight[ok, None]).ravel(),
+                           minlength=len(out))
+    return out.reshape(n_groups, n_jet_bins * nR)
+
+
+def triplet_response(gen, reco, gen_jet_bin, reco_jet_bin, jet_weight, group, n_groups, edges,
+                     n_gen_jet_bins, n_reco_jet_bins, max_dr=0.05, max_elements=5_000_000):
+    """Triplet-level E3C response, the analogue of :func:`jeteec.matching.pair_response`.
+
+    Particles are matched gen -> reco with :func:`jeteec.matching.match_particles` (same
+    charge, dR < ``max_dr``, closest pT, one to one). A gen E3C entry is *matched* when all its
+    particles are matched; its reco image is the entry of their reco partners. Entries are those
+    of :func:`per_jet_histograms` (contact terms included): distinct triples with weight
+    6 z_i z_j z_k at the largest side, and coincident pairs with weight 3 z_i z_j (z_i + z_j)
+    at dR_ij. Gen weights use gen z, reco weights reco z (each normalised to its own scalar pT
+    sum). Bins are ``jet_bin * n_RL + RL_bin``. Returns a dict with
+
+    * ``T`` (n_groups, n_gen)          -- all gen entries, gen weight
+    * ``M`` (n_groups, n_reco, n_gen)  -- matched entries, reco weight, (reco bin, gen bin)
+    * ``R`` (n_groups, n_reco)         -- all reco entries, reco weight
+    * ``Mg`` (n_groups, n_gen)         -- matched entries, gen weight
+
+    A jet with ``reco_jet_bin < 0`` contributes to ``T`` (and ``Mg``) only.
+    """
+    from . import matching
+
+    edges = np.asarray(edges, float)
+    nR = len(edges) - 1
+    nG, nRc = n_gen_jet_bins * nR, n_reco_jet_bins * nR
+    jw = np.asarray(jet_weight, float)
+    grp = np.asarray(group, np.int64)
+    gjb = np.asarray(gen_jet_bin, np.int64)
+    rjb = np.asarray(reco_jet_bin, np.int64)
+    _, Hg = per_jet_histograms(gen, edges)
+    _, Hr = per_jet_histograms(reco, edges)
+    T = _scatter_hist(Hg, gjb, jw, grp, n_groups, n_gen_jet_bins)
+    R = _scatter_hist(Hr, rjb, jw, grp, n_groups, n_reco_jet_bins)
+    M = np.zeros(n_groups * nRc * nG)
+    Mg = np.zeros(n_groups * nG)
+
+    g2r, _ = matching.match_particles(gen, reco, max_dr)
+    ng = ak.to_numpy(ak.num(gen)).astype(np.int64)
+    nr = ak.to_numpy(ak.num(reco)).astype(np.int64)
+    gpt, geta, gphi = (_flat(gen, f) for f in ("pt", "eta", "phi"))
+    rpt, reta, rphi = (_flat(reco, f) for f in ("pt", "eta", "phi"))
+    goff = np.concatenate([[0], np.cumsum(ng)])
+    gz = gpt / np.repeat(_normaliser(gpt, ng, "sum_pt", None), ng)
+    rz = rpt / np.repeat(_normaliser(rpt, nr, "sum_pt", None), nr) if len(rpt) else rpt
+
+    def fill(js, local, Rg, Rr, wg, wr, mask):
+        gb = _bin(Rg.ravel(), edges).reshape(Rg.shape)
+        rb = _bin(Rr.ravel(), edges).reshape(Rr.shape)
+        rows = np.broadcast_to(local, Rg.shape)
+        jj = js[rows]                                 # jet index per entry
+        okg = mask & (gb >= 0)
+        gbin = gjb[jj] * nR + gb
+        Mg[:] += np.bincount((grp[jj] * nG + gbin)[okg], weights=(wg * jw[jj])[okg],
+                             minlength=len(Mg))
+        okr = okg & (rb >= 0) & (rjb[jj] >= 0)
+        idx = ((grp[jj] * nRc + rjb[jj] * nR + rb) * nG + gbin)[okr]
+        M[:] += np.bincount(idx, weights=(wr * jw[jj])[okr], minlength=len(M))
+
+    for m in np.unique(ng):
+        if m < 2:
+            continue
+        jets = np.nonzero((ng == m) & (gjb >= 0))[0]
+        if len(jets) == 0:
+            continue
+        a2, b2 = _pairs(int(m))
+        t = _triples(int(m)) if m >= 3 else None
+        per_jet = max(len(a2), 0 if t is None else len(t[0]))
+        step = max(1, int(max_elements // max(per_jet, 1)))
+        for lo in range(0, len(jets), step):
+            js = jets[lo:lo + step]
+            base = goff[js][:, None] + np.arange(m)[None, :]
+            ge, gp, z = geta[base], gphi[base], gz[base]
+            part = g2r[base]
+            ok = part >= 0
+            pc = np.where(ok, part, 0)
+            re, rp, zr = (reta[pc], rphi[pc], rz[pc]) if len(rpt) else (ge, gp, z)
+            Dg = np.hypot(ge[:, a2] - ge[:, b2], (gp[:, a2] - gp[:, b2] + np.pi) % (2 * np.pi) - np.pi)
+            Dr = np.hypot(re[:, a2] - re[:, b2], (rp[:, a2] - rp[:, b2] + np.pi) % (2 * np.pi) - np.pi)
+            local = np.arange(len(js))[:, None]
+            okp = ok[:, a2] & ok[:, b2]
+            fill(js, local, Dg, Dr, 3 * z[:, a2] * z[:, b2] * (z[:, a2] + z[:, b2]),
+                 3 * zr[:, a2] * zr[:, b2] * (zr[:, a2] + zr[:, b2]), okp)
+            if t is None:
+                continue
+            ti, tj, tk = t
+            pidx = _pair_index(int(m))
+            pij, pik, pjk = pidx[ti, tj], pidx[ti, tk], pidx[tj, tk]
+            Rg = np.maximum(np.maximum(Dg[:, pij], Dg[:, pik]), Dg[:, pjk])
+            Rr = np.maximum(np.maximum(Dr[:, pij], Dr[:, pik]), Dr[:, pjk])
+            okt = ok[:, ti] & ok[:, tj] & ok[:, tk]
+            fill(js, local, Rg, Rr, 6 * z[:, ti] * z[:, tj] * z[:, tk],
+                 6 * zr[:, ti] * zr[:, tj] * zr[:, tk], okt)
+    return {"T": T, "M": M.reshape(n_groups, nRc, nG), "R": R, "Mg": Mg.reshape(n_groups, nG)}

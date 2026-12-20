@@ -124,3 +124,93 @@ def test_event_bootstrap_shares_weights_within_an_event():
     assert np.any(jet["W"][1:, 0] % 2 == 1)            # jet bootstrap: independent per jet
     # variance of the summed weight: event bootstrap 2 x 2^2 = 8, jet bootstrap 4
     assert acc["W"][1:, 0].var() > 1.4 * jet["W"][1:, 0].var()
+
+
+# ---------------------------------------------------------------- triplet response
+def _random_pair_of_levels(seed, n_jets=40):
+    """GEN jets and a 'reco' version: some particles dropped, small shifts, a few fakes."""
+    rng = np.random.default_rng(seed)
+    g_rows, r_rows = [], []
+    for _ in range(n_jets):
+        n = rng.integers(1, 12)
+        g = [(rng.exponential(5) + 1, rng.normal(0, 0.15), rng.normal(0, 0.15),
+              float(rng.choice([-1, 1]))) for _ in range(n)]
+        r = [(p * np.exp(rng.normal(0, 0.05)), e + rng.normal(0, 0.003), f + rng.normal(0, 0.003), q)
+             for p, e, f, q in g if rng.random() < 0.8]
+        r += [(rng.exponential(2) + 1, rng.normal(0, 0.2), rng.normal(0, 0.2), 1.0)
+              for _ in range(rng.poisson(0.5))]
+        g_rows.append(g), r_rows.append(r)
+
+    def arr(rows):
+        return ak.Array([[{"pt": a, "eta": b, "phi": c, "charge": d} for a, b, c, d in j]
+                         for j in rows])
+    return arr(g_rows), arr(r_rows), rng
+
+
+def test_triplet_response_perfect_detector_is_diagonal():
+    gen, _, rng = _random_pair_of_levels(1)
+    n = len(gen)
+    gjb = rng.integers(0, 2, n)
+    res = e3c.triplet_response(gen, gen, gjb, gjb, np.ones(n), np.zeros(n, int), 1, BINS, 2, 2)
+    M = res["M"][0]
+    np.testing.assert_allclose(M, np.diag(np.diag(M)), atol=1e-15)
+    np.testing.assert_allclose(np.diag(M), res["T"][0], atol=1e-14)
+    np.testing.assert_allclose(res["R"][0], res["T"][0], atol=1e-14)
+    np.testing.assert_allclose(res["Mg"][0], res["T"][0], atol=1e-14)
+
+
+def test_triplet_response_matches_brute_force():
+    from jeteec import matching
+    gen, reco, rng = _random_pair_of_levels(2)
+    n = len(gen)
+    gjb = rng.integers(-1, 2, n)       # -1: outside the gen bins
+    rjb = rng.integers(-1, 2, n)
+    w = rng.uniform(0.5, 2, n)
+    grp = rng.integers(0, 2, n)
+    res = e3c.triplet_response(gen, reco, gjb, rjb, w, grp, 2, BINS, 2, 2, max_elements=7)
+    g2r, _ = matching.match_particles(gen, reco, 0.05)
+    nR = 50
+    T, Mx, R, Mg = (np.zeros((2, 100)), np.zeros((2, 100, 100)), np.zeros((2, 100)),
+                    np.zeros((2, 100)))
+    off = 0
+    roff = 0
+    for k in range(n):
+        g = np.array([[p["pt"], p["eta"], p["phi"]] for p in gen[k].tolist()]).reshape(-1, 3)
+        r = np.array([[p["pt"], p["eta"], p["phi"]] for p in reco[k].tolist()]).reshape(-1, 3)
+        part = g2r[off:off + len(g)] - roff
+        zg = g[:, 0] / g[:, 0].sum() if len(g) else g[:, 0]
+        zr = r[:, 0] / r[:, 0].sum() if len(r) else r[:, 0]
+
+        def d(x, a, b):
+            dp = (x[a, 2] - x[b, 2] + np.pi) % (2 * np.pi) - np.pi
+            return np.hypot(x[a, 1] - x[b, 1], dp)
+        ix = list(range(len(g)))
+        for a in ix:                                   # all ordered gen triples
+            for b in ix:
+                for c in ix:
+                    Rg = max(d(g, a, b), d(g, a, c), d(g, b, c))
+                    gb = int(np.searchsorted(BINS, Rg, side="right") - 1)
+                    if gjb[k] < 0 or not 0 <= gb < nR:
+                        continue
+                    wg = zg[a] * zg[b] * zg[c]
+                    T[grp[k], gjb[k] * nR + gb] += w[k] * wg
+                    if min(part[a], part[b], part[c]) < 0:
+                        continue
+                    Mg[grp[k], gjb[k] * nR + gb] += w[k] * wg
+                    pa, pb, pc = part[a], part[b], part[c]
+                    Rr = max(d(r, pa, pb), d(r, pa, pc), d(r, pb, pc))
+                    rb = int(np.searchsorted(BINS, Rr, side="right") - 1)
+                    if rjb[k] >= 0 and 0 <= rb < nR:
+                        Mx[grp[k], rjb[k] * nR + rb, gjb[k] * nR + gb] += w[k] * zr[pa] * zr[pb] * zr[pc]
+        jr = list(range(len(r)))
+        for a in jr:
+            for b in jr:
+                for c in jr:
+                    Rr = max(d(r, a, b), d(r, a, c), d(r, b, c))
+                    rb = int(np.searchsorted(BINS, Rr, side="right") - 1)
+                    if rjb[k] >= 0 and 0 <= rb < nR:
+                        R[grp[k], rjb[k] * nR + rb] += w[k] * zr[a] * zr[b] * zr[c]
+        off += len(g)
+        roff += len(r)
+    for key, ref in (("T", T), ("M", Mx), ("R", R), ("Mg", Mg)):
+        np.testing.assert_allclose(res[key], ref, atol=1e-13, err_msg=key)
