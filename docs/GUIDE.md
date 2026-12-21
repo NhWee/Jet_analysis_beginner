@@ -675,7 +675,7 @@ seed 12345 로 돌렸을 때 반드시 같아야 하는 숫자다. 하나라도 
 | conda 환경에서 Pythia 숫자가 확인표와 다름 | conda-forge 판 `pythia8` 이 설치됨 (버전 다름) | 현재 `environment.yml` 로 환경을 다시 만든다 (PyPI `pythia8mc==8.318.3`) |
 | conda 환경에서 `import pandas` 실패 | Python 3.11 환경 (numpy 다운그레이드) | 현재 `environment.yml` (Python 3.13) 로 다시 만든다 |
 | 노트북에서 `존재함: False` | 연습용 파일이 없음 | `python src/make_sample.py` 먼저 |
-| `analyze_mod.py` 가 다운로드에서 멈추거나 403 | 네트워크가 zenodo.org 를 막음 | 클라우드 환경이면 Allowed domains 에 `zenodo.org` 추가 후 **새 세션**. 또는 브라우저로 받아 `--files` |
+| `analyze_mod.py` 가 다운로드에서 멈추거나 403 | 네트워크가 zenodo.org 를 막음 | 클라우드 환경이면 Allowed domains 에 `zenodo.org` 추가. **같은 세션에서 바로 적용된다**: `curl -sS -o /dev/null -w '%{http_code}\n' https://zenodo.org/api/records/3340205` 가 200 이면 다시 실행. 그래도 403 이면 새 세션. 또는 브라우저로 받아 `--files` |
 | 7단계가 "no Pythia table" | 6단계를 안 돌림 (표는 커밋되지 않음) | 6단계 먼저 |
 | 실행 후 `git status` 에 `results/figures/*.png` 가 수정됨 | 그림을 다시 그리면서 바이트가 조금 달라짐 | 숫자가 같으면 정상. `git checkout results/figures` 로 되돌린다 |
 | 다른 컴퓨터에서 숫자가 미세하게 다름 | 패키지 버전 차이 | `requirements.txt` 의 정확한 버전 사용 |
