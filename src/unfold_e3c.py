@@ -203,21 +203,16 @@ class Pair:
 
 
 # ------------------------------------------------------------------------------ main
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--files", nargs="+", required=True)
-    ap.add_argument("--p8", nargs="+", required=True)
-    ap.add_argument("--p8cr", nargs="*", default=[])
-    ap.add_argument("--data-files", type=int, default=3)
-    ap.add_argument("--workers", type=int, default=3)
-    args = ap.parse_args()
+def load(args):
+    """Responses (cached per file), merged with the SIM slice weights, and the data histograms.
+
+    Returns (SIM files, SIM slice scales, merged responses S, data D, response variants).
+    """
     from analyze_mod_sim import _sim_files
     from response_model import _sim_path, slice_scales
     from sim_particles import CACHE as SC
 
     files = _sim_files(args.files)
-    print("[1/4] responses (E2C pairs, E3C triplets) and data histograms ...", flush=True)
     with ProcessPoolExecutor(args.workers) as ex:
         sim_c = list(ex.map(sim_file, [_sim_path(f) for _, f in files]))
         p8_c = list(ex.map(p8_file, [(p, "p8m") for p in args.p8]))
@@ -240,6 +235,20 @@ def main() -> int:
     D["event"] = np.concatenate(ev)
     D["H_2"], D["H_3"] = D.pop("H2"), D.pop("H3")        # names read by unfold_mod.data_hist
     variants = ["geant", "p6m", "p8m"] + (["p8cr"] if cr_c else [])
+    return files, sc, S, D, variants
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--files", nargs="+", required=True)
+    ap.add_argument("--p8", nargs="+", required=True)
+    ap.add_argument("--p8cr", nargs="*", default=[])
+    ap.add_argument("--data-files", type=int, default=3)
+    ap.add_argument("--workers", type=int, default=3)
+    args = ap.parse_args()
+    print("[1/4] responses (E2C pairs, E3C triplets) and data histograms ...", flush=True)
+    files, sc, S, D, variants = load(args)
     summary = {"inputs": vars(args), "fit_range": FIT_RANGE, "pt_bins": PT_LABELS,
                "regions": [r[0] for r in REGIONS]}
     rng = np.random.default_rng(SEED)
