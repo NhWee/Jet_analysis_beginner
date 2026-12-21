@@ -107,6 +107,25 @@ def syst_file(path, chunk=5000):
     return str(out)
 
 
+def reweighted_prior(S, obs):
+    """Pythia 6 (GEANT response) truth reweighted per gen jet bin to the Pythia 8 R_L shape.
+
+    As the stress-test prior of unfold_mod.py: the ratio of unit-area shapes is smoothed with
+    the degree-4 polynomial of unfold_mod.smooth_ratio (unweighted here), each gen jet bin keeps
+    its Pythia 6 total, and the under/overflow bins take the factor of the nearest reported bin.
+    """
+    T6 = S[f"{obs}_geant_T"].sum(0).reshape(U.N_GEN_JET, NR)
+    T8 = S[f"{obs}_p8m_T"].sum(0).reshape(U.N_GEN_JET, NR)
+    f = np.ones((U.N_GEN_JET, NR))
+    for k in U.GEN_REPORT:
+        a, b = T8[k] / T8[k].sum(), T6[k] / T6[k].sum()
+        f[k] = U.smooth_ratio(a, b, np.ones(NR))
+    f[0], f[-1] = f[1], f[-2]
+    out = T6 * f
+    out *= (T6.sum(1) / np.where(out.sum(1) > 0, out.sum(1), 1))[:, None]
+    return out.ravel()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -166,7 +185,14 @@ def main() -> int:
     shifts["jet energy scale (±3%)"] = (np.where(np.abs(r_up) > np.abs(r_dn), r_up, r_dn),
                                         np.where(np.abs(e_up) > np.abs(e_dn), e_up, e_dn))
     jes_slopes = (X.slope_fit(rat + r_up, sig) - sl, X.slope_fit(rat + r_dn, sig) - sl)
-    add("prior (Pythia 6 -> Pythia 8)", *unf(prior=(S["e2_p8m_T"].sum(0), S["e3_p8m_T"].sum(0))))
+    # prior: as unfold_mod.py, the Pythia 6 truth reweighted per gen jet bin to the Pythia 8
+    # R_L shape (smoothed, unweighted degree-4 fit), keeping the Pythia 6 jet-pT spectrum
+    add("prior (Pythia 6 -> 8 R_L shape)", *unf(prior=(reweighted_prior(S, "e2"),
+                                                     reweighted_prior(S, "e3"))))
+    # reference only (not in the total): the raw Pythia 8 truth, whose jet-pT spectrum includes
+    # all GEN jets 300-375 GeV in the underflow bin (generation cut 300 GeV), unlike SIM
+    raw8 = unf(prior=(S["e2_p8m_T"].sum(0), S["e3_p8m_T"].sum(0)))
+    raw8_shift = (X.ratio_of(raw8[1], raw8[0]) - rat, X.e2c_shape(raw8[0]) - shp)
     # response model: envelope over p8m / p8cr relative to p6m, common p6m prior
     pr6 = (S["e2_p6m_T"].sum(0), S["e3_p6m_T"].sum(0))
     a6, b6 = unf("p6m", prior=pr6)
@@ -205,6 +231,8 @@ def main() -> int:
     # ---- propagate to the slope, the region values and the slope fall with pT
     rows = {}
     fall = sl[3] / sl[0]
+    ref_rows = {"prior = raw Pythia 8 truth incl. its jet-pT spectrum (reference, not in total)":
+                raw8_shift}
     for name, (dr, de) in shifts.items():
         dsl = X.slope_fit(rat + dr, sig) - sl
         if name.startswith("jet energy scale"):
@@ -212,6 +240,12 @@ def main() -> int:
         rows[name] = {"slope": dsl, "ratio_0.05-0.4": X.region_means(dr / rat)[:, 2],
                       "e2c_0.05-0.4": X.region_means(de / shp)[:, 2],
                       "fall": (sl[3] + dsl[3]) / (sl[0] + dsl[0]) - fall}
+    ref = {}
+    for name, (dr, de) in ref_rows.items():
+        dsl = X.slope_fit(rat + dr, sig) - sl
+        ref[name] = {"slope": dsl, "ratio_0.05-0.4": X.region_means(dr / rat)[:, 2],
+                     "e2c_0.05-0.4": X.region_means(de / shp)[:, 2],
+                     "fall": (sl[3] + dsl[3]) / (sl[0] + dsl[0]) - fall}
     sl_rs = X.slope_fit(rs_r, sig)
     rows["response statistics"] = {
         "slope": np.nanstd(sl_rs, 0, ddof=1),
@@ -237,6 +271,10 @@ def main() -> int:
     print(f"    {'total (quadrature)':38s} " + " ".join(f"{x:.4f}" for x in tot["slope"]) + " | "
           + " ".join(f"{100 * x:.2f}" for x in tot["ratio_0.05-0.4"]) + " | "
           + " ".join(f"{100 * x:.2f}" for x in tot["e2c_0.05-0.4"]) + f" | {tot['fall']:.4f}")
+    for name, r in ref.items():
+        print(f"    [{name}] " + " ".join(f"{x:+.4f}" for x in r["slope"]) + " | "
+              + " ".join(f"{100 * x:+.2f}" for x in r["ratio_0.05-0.4"]) + " | "
+              + " ".join(f"{100 * x:+.2f}" for x in r["e2c_0.05-0.4"]) + f" | {r['fall']:+.4f}")
     err = np.hypot(stat_sl, tot["slope"])
     for v, lab in (("geant", "Pythia 6"), ("p8m", "Pythia 8"), ("p8cr", "Pythia 8 CR off")):
         print(f"  data - {lab:16s} slope: " + " ".join(
@@ -247,6 +285,7 @@ def main() -> int:
           f"CR off {tfall['p8cr']:.3f}")
     summary = {"n_iter": n, "slope": sl, "slope_stat": stat_sl, "ratio": rat, "ratio_stat": sig,
                "regions": X.region_means(rat), "regions_stat": stat_reg, "rows": rows,
+               "reference_rows": ref,
                "total": tot, "truth_slope": truth, "fall": (fall, stat_fall, tot["fall"]),
                "truth_fall": tfall,
                "ratio_syst_per_bin": np.sqrt(sum(np.square(dr) for dr, _ in shifts.values())
@@ -271,17 +310,18 @@ def plot(S, rows):
     w = 6
     for i, nm in enumerate(names):
         ax.bar(x + (i - len(names) / 2) * w, np.abs(rows[nm]["slope"]), width=w,
-               label=nm, color=f"C{i % 10}")
+               label=nm, color=plt.cm.tab10(i % 10))
     ax.plot(x, S["total"]["slope"], "k_", ms=30, mew=2, label="total systematic")
     ax.plot(x, S["slope_stat"], "kx", ms=10, label="statistical")
     ax.set_xlabel("jet pT [GeV]")
     ax.set_ylabel("|shift| of d(E3C/E2C) / d ln $R_L$", fontsize=15)
     ax.set_title("(a) slope uncertainties, 2D unfolded data", fontsize=13)
+    ax.set_ylim(0, 0.0125)
     ax.legend(fontsize=7.5, loc="upper left", ncol=2)
     ax = axs[1]
     e = np.hypot(S["slope_stat"], S["total"]["slope"])
     ax.errorbar(x, S["slope"], yerr=e, fmt="o", color="k", capsize=4,
-                label="data, unfolded (stat ⊕ syst)")
+                label="data, unfolded (stat + syst)")
     ax.errorbar(x, S["slope"], yerr=S["slope_stat"], fmt="none", color="k", lw=3)
     for i, (v, lab) in enumerate((("geant", "Pythia 6 (SIM gen)"), ("p8m", "Pythia 8"),
                                   ("p8cr", "Pythia 8 CR off"))):

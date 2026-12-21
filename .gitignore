@@ -83,5 +83,6 @@ runs/
 !results/figures/eec_e3c_generator.png
 !results/figures/eec_e3c_detector.png
 !results/figures/eec_e3c_unfolded.png
+!results/figures/eec_e3c_unfolded_syst.png
 # per-seed Pythia 8 charged tables' figures (mod2011_ch1_s*): regenerated inputs of unfold_mod.py, not referenced by docs
 results/figures/eec_pythia_*_mod2011_ch1_s*.png

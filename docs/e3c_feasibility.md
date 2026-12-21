@@ -532,9 +532,97 @@ shift of the values is ≤ 0.27%.
     0.024 above, which is 3.0σ (statistical ⊕ the systematics above).
   - This is the high-pT observation of the detector-level comparison in §6, now at particle
     level.
-  - Not included: tracking efficiency, JES, JER and prior systematics (evaluated for the E2C in
-    mod_unfolding_results.md, not yet for the ratio). They are needed before the 700–1000 GeV
-    point can be called a result.
+  - The remaining systematics are evaluated in §6b.
+
+### 6b. Systematic uncertainties of the unfolded ratio and slope (2026-12-21)
+
+`src/unfold_e3c_syst.py` applies the systematic sources of the E2C unfolding
+([mod_unfolding_results.md](mod_unfolding_results.md)), with the same sizes, to E2C and E3C
+**together**. Their correlation in the ratio is therefore kept. Each shift is applied to the
+nominal unfolded ratio (GEANT4 response, n = 2) and propagated to the slope with the same fit
+weights. The E2C unit-area shape gets the same treatment, for comparison.
+
+**Sources**
+| source | variation |
+|---|---|
+| tracking efficiency | 3% of reco tracks (pT > 1 GeV) removed at random, responses rebuilt. 3% as in CMS arXiv:2402.13864 |
+| **dense-core tracking** (new) | 3% of the reco tracks that have another track within ΔR < 0.01 removed, responses rebuilt. CMS quotes its 3% for mismodelling "in the dense core of the jets". A random loss does not move close pairs selectively, this variant does |
+| jet pT resolution | reco jet pT pulled 10% further from the GEN jet pT |
+| jet energy scale | data jet pT × (1 ± 3%), the larger shift kept |
+| prior | Pythia 6 truth reweighted per gen jet bin to the Pythia 8 R_L shape (smoothed), keeping the Pythia 6 jet-pT spectrum: the definition of unfold_mod.py |
+| response model | envelope of the data unfolded with Pythia 8 / CR-off + model responses vs Pythia 6 + model, common prior (§6a) |
+| iterations | n → n + 1 |
+| jets lost below 375 GeV | GEN 450–550 jets reconstructed one bin lower vs in their own bin, times their share (proxy of unfold_mod.py), first bin only |
+| response statistics | resampling of the 20 response sub-samples |
+
+The stress-test bias of §6a is not added. With the detector model fixed, it measures the
+generator dependence of the response, which the response-model term already is.
+
+**Shifts of the slope** d(E3C/E2C)/d ln R_L (pT bins 375–450 / 450–550 / 550–700 / 700–1000):
+
+| source | slope | ratio values, 0.05–0.4 | E2C shape, 0.05–0.4 (comparison) |
+|---|---|---|---|
+| tracking efficiency (3%) | −0.0004 / −0.0006 / −0.0007 / −0.0009 | +0.07 / +0.08 / +0.08 / +0.10% | −0.8 / −0.9 / −0.9 / −1.1% |
+| dense-core tracking (3%) | −0.0012 / −0.0014 / −0.0016 / −0.0017 | +0.08 / +0.09 / +0.10 / +0.11% | −1.0 / −1.1 / −1.4 / −1.6% |
+| jet pT resolution (+10%) | +0.0002 / +0.0005 / +0.0005 / +0.0004 | ≤ 0.02% | +0.0 / +0.2 / +0.2 / +0.3% |
+| jet energy scale (±3%) | −0.0019 / −0.0022 / +0.0002 / −0.0048 | +0.15 / −0.11 / +0.14 / −0.11% | −0.9 / −0.6 / +0.4 / −0.4% |
+| prior (Pythia 6 → 8 R_L shape) | +0.0002 / −0.0012 / +0.0015 / −0.0002 | ≤ 0.06% | +0.1 / −0.1 / +0.4 / −0.0% |
+| **response model** | **+0.0048 / +0.0030 / −0.0047 / −0.0053** | −0.27 / −0.22 / +0.19 / +0.08% | +1.9 / +1.7 / +0.7 / +0.7% |
+| iterations (n → n+1) | +0.0001 / +0.0001 / −0.0002 / +0.0021 | ≤ 0.03% | ≤ 0.1% |
+| jets lost below 375 GeV | +0.0006 / – / – / – | +0.07% | +0.2% |
+| response statistics | 0.0005 / 0.0005 / 0.0007 / 0.0008 | 0.02–0.04% | 0.1–0.2% |
+| **total systematic** | **0.0054 / 0.0043 / 0.0053 / 0.0077** | **0.34 / 0.28 / 0.28 / 0.21%** | 2.5 / 2.3 / 1.9 / 2.1% |
+| statistical (event bootstrap) | 0.0009 / 0.0015 / 0.0024 / 0.0052 | 0.1–0.2% | |
+
+**Result** (charged particles pT > 1 GeV, Σ pT normaliser, R_L 0.05–0.4, ± stat ± syst):
+
+| | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| **slope, data unfolded** | **0.1976 ± 0.0009 ± 0.0054** | **0.1857 ± 0.0015 ± 0.0043** | **0.1723 ± 0.0024 ± 0.0053** | **0.1745 ± 0.0052 ± 0.0077** |
+| relative uncertainty | 2.8% | 2.4% | 3.4% | 5.4% |
+| data − Pythia 6 (σ) | +0.0022 (+0.4) | +0.0026 (+0.6) | +0.0036 (+0.6) | +0.0237 (+2.5) |
+| data − Pythia 8 (σ) | −0.0121 (−2.2) | −0.0110 (−2.4) | −0.0114 (−2.0) | +0.0059 (+0.6) |
+| data − Pythia 8 CR off (σ) | −0.0119 (−2.2) | −0.0098 (−2.1) | −0.0117 (−2.0) | −0.0051 (−0.5) |
+
+Slope fall, slope(700–1000) / slope(375–450): data **0.883 ± 0.027 ± 0.051**, Pythia 6 0.772,
+Pythia 8 0.804, CR off 0.857. Each systematic is applied coherently to both pT bins. The
+response-model term takes the larger variant per bin, which is conservative.
+
+![systematics](../results/figures/eec_e3c_unfolded_syst.png)
+
+**What this shows**
+- **The ratio's systematics are an order of magnitude smaller than the E2C shape's.** In
+  0.05–0.4 the values have 0.2–0.3% against 1.9–2.5%, with the same sources and sizes.
+  - Tracking, dense-core tracking and JES each move the E2C shape by about 1%. They move the
+    ratio by ≤ 0.15%.
+- **The slope is known to 2.4–3.4% (5.4% at 700–1000 GeV).** The response model dominates
+  (0.003–0.005), then the JES (up to 0.005 at high pT).
+  - The dense-core tracking variant is the largest tracking term (0.0012–0.0017, 0.6–1.0%).
+    The random loss gives 0.0004–0.0009.
+  - Statistics matter only at 700–1000 GeV.
+- **Prior: the definition matters.**
+  - With the E2C definition (Pythia 8 R_L shape, Pythia 6 jet spectrum) the prior term is
+    ≤ 0.0015.
+  - Using the raw Pythia 8 truth as prior instead gives −0.0113 in 375–450 GeV only (shown in
+    the JSON as a reference, not in the total). That comes from its jet-pT spectrum, not its R_L
+    shape: the Pythia 8 sample's gen underflow bin holds every jet down to the 300 GeV generation
+    cut, while in SIM it holds only jets that fluctuated above the 375 GeV reco cut. The bin next
+    to the underflow takes the migration.
+  - A jet-pT-spectrum prior systematic needs a Pythia 8 sample selected like SIM (reco pT
+    > 375 GeV). It is left out here, as it was for the E2C.
+- **Comparison with the generators, with full uncertainties:**
+  - **Pythia 6 agrees in the first three bins** (0.4–0.6σ). At 700–1000 GeV the data are 2.5σ
+    higher (it was 3.0σ without the systematics).
+  - **Pythia 8 is 2.0–2.4σ above the data in the first three bins**, and agrees at
+    700–1000 GeV.
+  - The slope fall of the data (0.883 ± 0.058) is between 1.9σ (Pythia 6) and 0.5σ (CR off)
+    from the generators. The generators' statistical errors on their fall (about 0.02) are not
+    included.
+  - **A smaller slope fall in data than in the generators is not established.**
+- **For α_s**, the slope must be known better than about the size of its running across the pT
+  range. The slope falls 12% in data and about 9% from one-loop running (§3). Per-bin
+  uncertainties of 2.4–5.4% leave room for that, but the response model has to come down for a
+  precise extraction (§7).
 
 ## 7. Verdict and what α_s needs
 
@@ -550,6 +638,7 @@ shift of the values is ≤ 0.27%.
 | **response-model term, 0.05–0.4 (values)** | 2.7–4.9% | **≤ 0.3%** (consistent with 0) |
 | **response-model term, slope** | – | **0.7–3.1% of the slope** (bin-by-bin); **1.6–3.0%** (2D unfolded data, §6a) |
 | slope closure, foreign response (2D unfolding) | – | 0.7–3.6% of the slope |
+| **all systematics, unfolded data (§6b)** | 1.9–2.5% (values, 0.05–0.4) | **0.2–0.3% (values); 2.4–3.4% of the slope, 5.4% at 700–1000 GeV** |
 | hadronisation, 0.05–0.4 (values) | 20–23% | 1–2% |
 | hadronisation, slope | – | up to 15% per bin (± 5%) |
 
@@ -590,20 +679,23 @@ model's own error is assumed.
    q/g fraction enters the prediction.
 
 **What else is needed before an extraction**
-- Tracking-efficiency, JES/JER and prior systematics of the unfolded ratio and slope (§6a), as
-  for the E2C in mod_unfolding_results.md.
+- A smaller response-model term: it dominates the slope uncertainty (0.003–0.005). It needs a
+  second simulated generator (Herwig/Sherpa + the simplified model) or a second full simulation.
+- A jet-pT-spectrum prior systematic, with a Pythia 8 sample selected at reco pT > 375 GeV (§6b).
+- 2011-specific JES/JER values. ±3% and +10% are round numbers taken over from the E2C.
 - More Pythia 8 statistics, and Herwig/Sherpa if they can be made available, for the hadronisation
   and response terms.
-- The highest pT bin of the data: unfolded slope 0.1745 ± 0.0052 ± 0.0058 against Pythia 6 0.151
-  (3.0σ), with the missing systematics.
+- The highest pT bin of the data: unfolded slope 0.1745 ± 0.0052 ± 0.0077 against Pythia 6 0.151
+  (2.5σ with all systematics).
 
 ## 8. Limitations
 - §4–§6 use bin-by-bin corrections. The response-model term there is the generator dependence of
   a bin-by-bin correction. The E2C numbers (2.7–4.9% at 0.05–0.4) are therefore not identical
   to the followups' term (1.4–3.6% at 0.1–0.5 after unfolding), but the E2C and the ratio are
   compared in the same way. §6a repeats the slope with a 2D unfolding and agrees.
-- The 2D unfolding has statistical, response-statistics, response-model and iteration
-  uncertainties only (§6a).
+- The systematics of the 2D unfolding (§6b) use the sizes of the E2C analysis. These are not
+  2011-specific values (JES ±3%, JER +10%, tracking 3%). The dense-core variant is one choice of
+  "dense" (ΔR < 0.01). There is no jet-pT-spectrum prior term.
 - The simplified detector model's validity for the ratio rests on the SIM comparison (−0.6% in
   0.05–0.4). Its non-closure is assumed to cancel between generators.
 - Only charged particles. The CMS measurement uses all particles.
@@ -640,6 +732,9 @@ python src/e3c_feasibility.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800
 python src/unfold_e3c.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 \
     SIM1400:2 SIM1800:2 --p8 data/interim/pythia_jets/nominal_s22*.npz \
     --p8cr data/interim/pythia_jets/croff_s32*.npz --data-files 3 --workers 3   # §6a, about 40 min
+python src/unfold_e3c_syst.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 \
+    SIM1400:2 SIM1800:2 --p8 data/interim/pythia_jets/nominal_s22*.npz \
+    --p8cr data/interim/pythia_jets/croff_s32*.npz --data-files 3 --workers 4   # §6b, about 40 min
 # §3a: the same with --bootstrap jet, and both with --n-boot 200, then
 python src/e3c_feasibility.py --compare-bootstraps              # 40 replicas
 python src/e3c_feasibility.py --n-boot 200 --compare-bootstraps # 200 replicas
