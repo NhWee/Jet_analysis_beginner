@@ -702,7 +702,7 @@ With seed 12345 these numbers must agree. If any differs, the environment or the
 | Pythia numbers in a conda environment differ from the checklist | the conda-forge `pythia8` is installed (different version) | recreate the environment from the current `environment.yml` (PyPI `pythia8mc==8.318.3`) |
 | `import pandas` fails in a conda environment | a Python 3.11 environment (numpy downgrade) | recreate it from the current `environment.yml` (Python 3.13) |
 | notebook prints `존재함: False` ("exists: False") | practice file missing | run `python src/make_sample.py` first |
-| `analyze_mod.py` hangs on download or gets 403 | network blocks zenodo.org | in a cloud environment, add `zenodo.org` to Allowed domains and start a **new session**; or download in a browser and pass `--files` |
+| `analyze_mod.py` hangs on download or gets 403 | network blocks zenodo.org | in a cloud environment, add `zenodo.org` to Allowed domains. **It takes effect in the same session**: rerun once `curl -sS -o /dev/null -w '%{http_code}\n' https://zenodo.org/api/records/3340205` gives 200. Start a new session only if it still gives 403. Or download in a browser and pass `--files` |
 | step 7 says "no Pythia table" | step 6 not run (tables are not committed) | run step 6 first |
 | after a run, `git status` shows modified `results/figures/*.png` | redrawing changes the bytes slightly | normal if the numbers match; restore with `git checkout results/figures` |
 | numbers differ slightly on another machine | package versions | use the exact versions in `requirements.txt` |
