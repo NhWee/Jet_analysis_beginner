@@ -51,7 +51,7 @@ MOD SIM 검출기 점검 (단계 3a, SIM 파일 27/355, 2587771 jet, n_eff 74213
 후속 ✅ [mod_unfolding_followups.md](mod_unfolding_followups.md):
 - half-rise 비가 1 아래인 이유: 생성기 수준에서 **쿼크/글루온 비율 변화**가 전부 (글루온 jet half-rise ≈ 쿼크의 2배, 혼합 고정 시 비 1.019 / 1.007). 1 GeV 문턱은 ≤ 0.004. 데이터의 q/g 비율은 재지 않았으므로 데이터에는 추론
 - arXiv:2201.07800: 수치 비공개 (arXiv 소스, HEPData, INSPIRE, 코드 저장소, Zenodo 확인), 디지타이즈하지 않음. 글로 적힌 R_L² 기울기(우리 2.0–2.1)와 ~10⁻² 전이만 일치 확인. 그들의 jet pT² 정규화는 R_L < 0.01 에 +23%
-- 응답 모형 의존성: SIM 에서 잰 간이 검출기 모형(효율 vs pT·이웃 거리·밀도, 잔차, fake, 보정)을 Pythia 8 (Monash, CR off) 에 적용. 체계 오차 작은 각도 2.6–4.6%, half-rise 최대 0.14 GeV, 비 0.105 → **0.868 ± 0.036 ± 0.111**. 고정 스케일 회복 유지(고정 각도 1.92 와 9σ), Pythia 8 대비 작은 각도 17–21% 는 크기 유지·유의도 1.8–2.6σ 로 감소. 간이 모형은 bin 단위로 GEANT4 와 최대 17–25% 달라 GEANT4 대체는 아니다
+- 응답 모형 의존성: SIM 에서 잰 간이 검출기 모형(효율 vs pT·이웃 거리·밀도, 잔차, fake, 보정)을 Pythia 8 (Monash, CR off, 각 16 × 50k) 에 적용. 체계 오차 작은 각도 2.2–5.0%, half-rise 최대 0.11 GeV, 비 0.017 (응답 통계 잡음 ±0.015/±0.023 안 — 분해되지 않음) → **0.868 ± 0.036 ± 0.040**. 처음 8 + 4 run 에서는 CR off 가 비를 −0.105 ± 0.045 옮겼으나 통계 요동이었다 (2026-12-21, run 을 16 + 16 으로 늘려 확인). 고정 스케일 회복 유지(고정 각도 1.92 와 19σ 이상), 1 에서 2.5σ 아래이고 생성기(0.917/0.889)와 0.9σ 안. Pythia 8 대비 작은 각도 17–21% 는 pT 구간별 2.0–2.5σ. 간이 모형은 bin 단위로 GEANT4 와 최대 17–25% 달라 GEANT4 대체는 아니다
 
 E3C/E2C 타당성 점검 ✅ [e3c_feasibility.md](e3c_feasibility.md) (α_s 추출 아님, 이론 예측 없음):
 - 정의: CMS 2402.13864 TeX 의 "n³ entries, E_iE_jE_k/E³", R_L = 세 쌍 거리 최댓값. 일치 지표 항 포함 — E2C 와 달리 (i,i,j) 항이 bin 안에 들어간다. `jeteec.e3c`, 테스트 6개 (전체 113 passed)
@@ -67,7 +67,7 @@ E3C/E2C 타당성 점검 ✅ [e3c_feasibility.md](e3c_feasibility.md) (α_s 추�
 
 다음 할 일 (E3C): 이론 예측 조건 상의 (7 TeV, R = 0.5, charged, ΣpT 정규화, contact 항, pT 구간), event 단위 bootstrap.
 
-다음 할 일: 데이터에서 q/g 비율을 재는 방법(예: 전방/중앙 jet 비교) 또는 q/g 분리 관측량. Herwig 등 다른 생성기 + 간이 모형으로 응답 envelope 넓히기, 더 많은 Pythia 8 통계(응답 잡음 ±0.02–0.045). jet pT 스펙트럼까지 unfolding 해서 jet 당 절대 정규화. 큰 각도 data/Pythia 6 잔여(1.10–1.16)의 원인.
+다음 할 일: 데이터에서 q/g 비율을 재는 방법(예: 전방/중앙 jet 비교) 또는 q/g 분리 관측량. Herwig 등 다른 생성기 + 간이 모형으로 응답 envelope 넓히기. jet pT 스펙트럼까지 unfolding 해서 jet 당 절대 정규화. 큰 각도 data/Pythia 6 잔여(1.10–1.16)의 원인.
 
 판단 근거와 진행 기록은 Notion 연구 허브에 남긴다 ([WORKFLOW.md](WORKFLOW.md) §4).
 이 문서는 "무엇을, 어떤 순서로, 무엇이 되면 끝인가" 만 적는다.
