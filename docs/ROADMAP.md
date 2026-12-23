@@ -1,13 +1,13 @@
 # 보완 사항과 다음 단계 (Roadmap)
 
 2026-11 기준 저장소 상태를 점검한 결과다.
-**현재 위치 (2026-11-24 갱신): 파이프라인은 toy 와 Pythia truth 로 검증됐고, 첫 실데이터 EEC (CMS 2011A MOD) 의 data/Pythia 차이 세 가지가 주로 검출기 효과임을 MOD SIM 으로 확인했다. charged 입자(pT > 1 GeV) EEC 를 입자 수준으로 unfolding 했다 (closure·stress test 통과, 체계 오차 포함). 후속(2026-12): half-rise 감소의 원인(q/g 혼합), arXiv:2201.07800 조건 비교, 간이 검출기 모형으로 응답 모형 의존성 평가.**
+**현재 위치 (2026-11-24 갱신): 파이프라인은 toy 와 Pythia truth 로 검증됐고, 첫 실데이터 EEC (CMS 2011A MOD) 의 data/Pythia 차이 세 가지가 주로 검출기 효과임을 MOD SIM 으로 확인했다. charged 입자(pT > 1 GeV) EEC 를 입자 수준으로 unfolding 했다 (closure·stress test 통과, 체계 오차 포함). 후속(2026-12): half-rise 감소의 원인(q/g 혼합), arXiv:2201.07800 조건 비교, 간이 검출기 모형으로 응답 모형 의존성 평가. E3C/E2C 비율 타당성 점검(2026-12-07): 비율은 검출기·응답 모형 효과를 대부분 상쇄한다 (α_s 추출은 아직).**
 
 ## 진행 상황
 
 | # | 상태 | 비고 |
 |---|---|---|
-| A1 테스트 | ✅ | `tests/` 88개, 약 15초. `python -m pytest -q tests` |
+| A1 테스트 | ✅ | `tests/` 113개, 약 15초. `python -m pytest -q tests` |
 | A2 CI | ✅ | `.github/workflows/tests.yml`: pytest + toy tier 분석 + Pythia 검증(소규모) |
 | A3 lock 파일 | ✅ | pip: `requirements.txt`. conda: `environment.lock.yml` (linux-64, micromamba 로 생성 후 그 파일로 새 환경을 만들어 검증). conda 경로 검증 중 Python 3.11 numpy 다운그레이드와 conda-forge Pythia 버전 차이를 찾아 수정 |
 | A4 Pythia 검증 | ✅ | PASS, 결과는 [pythia_validation_results.md](pythia_validation_results.md). sample register P8-001/002 |
@@ -51,9 +51,23 @@ MOD SIM 검출기 점검 (단계 3a, SIM 파일 27/355, 2587771 jet, n_eff 74213
 후속 ✅ [mod_unfolding_followups.md](mod_unfolding_followups.md):
 - half-rise 비가 1 아래인 이유: 생성기 수준에서 **쿼크/글루온 비율 변화**가 전부 (글루온 jet half-rise ≈ 쿼크의 2배, 혼합 고정 시 비 1.019 / 1.007). 1 GeV 문턱은 ≤ 0.004. 데이터의 q/g 비율은 재지 않았으므로 데이터에는 추론
 - arXiv:2201.07800: 수치 비공개 (arXiv 소스, HEPData, INSPIRE, 코드 저장소, Zenodo 확인), 디지타이즈하지 않음. 글로 적힌 R_L² 기울기(우리 2.0–2.1)와 ~10⁻² 전이만 일치 확인. 그들의 jet pT² 정규화는 R_L < 0.01 에 +23%
-- 응답 모형 의존성: SIM 에서 잰 간이 검출기 모형(효율 vs pT·이웃 거리·밀도, 잔차, fake, 보정)을 Pythia 8 (Monash, CR off) 에 적용. 체계 오차 작은 각도 2.6–4.6%, half-rise 최대 0.14 GeV, 비 0.105 → **0.868 ± 0.036 ± 0.111**. 고정 스케일 회복 유지(고정 각도 1.92 와 9σ), Pythia 8 대비 작은 각도 17–21% 는 크기 유지·유의도 1.8–2.6σ 로 감소. 간이 모형은 bin 단위로 GEANT4 와 최대 17–25% 달라 GEANT4 대체는 아니다
+- 응답 모형 의존성: SIM 에서 잰 간이 검출기 모형(효율 vs pT·이웃 거리·밀도, 잔차, fake, 보정)을 Pythia 8 (Monash, CR off, 각 16 × 50k) 에 적용. 체계 오차 작은 각도 2.2–5.0%, half-rise 최대 0.11 GeV, 비 0.017 (응답 통계 잡음 ±0.015/±0.023 안 — 분해되지 않음) → **0.868 ± 0.036 ± 0.040**. 처음 8 + 4 run 에서는 CR off 가 비를 −0.105 ± 0.045 옮겼으나 통계 요동이었다 (2026-12-21, run 을 16 + 16 으로 늘려 확인). 고정 스케일 회복 유지(고정 각도 1.92 와 19σ 이상), 1 에서 2.5σ 아래이고 생성기(0.917/0.889)와 0.9σ 안. Pythia 8 대비 작은 각도 17–21% 는 pT 구간별 2.0–2.5σ. 간이 모형은 bin 단위로 GEANT4 와 최대 17–25% 달라 GEANT4 대체는 아니다
 
-다음 할 일: 데이터에서 q/g 비율을 재는 방법(예: 전방/중앙 jet 비교) 또는 q/g 분리 관측량. Herwig 등 다른 생성기 + 간이 모형으로 응답 envelope 넓히기, 더 많은 Pythia 8 통계(응답 잡음 ±0.02–0.045). jet pT 스펙트럼까지 unfolding 해서 jet 당 절대 정규화. 큰 각도 data/Pythia 6 잔여(1.10–1.16)의 원인.
+E3C/E2C 타당성 점검 ✅ [e3c_feasibility.md](e3c_feasibility.md) (α_s 추출 아님, 이론 예측 없음):
+- 정의: CMS 2402.13864 TeX 의 "n³ entries, E_iE_jE_k/E³", R_L = 세 쌍 거리 최댓값. 일치 지표 항 포함 — E2C 와 달리 (i,i,j) 항이 bin 안에 들어간다. `jeteec.e3c`, 테스트 6개 (전체 113 passed)
+- 섭동 영역(R_L 0.05–0.4, charged pT > 1 GeV, ΣpT 정규화): 검출기 보정 E2C shape 12–30% → 비율 1.4–1.9%. **응답 모형 의존성 2.7–4.9% → ≤ 0.3%** (0.01–0.05 에서는 1.1–4.1% → 0.3–0.7%). 강입자화 20–23% → 1–2%
+- 다만 α_s 를 담는 **기울기** d(E3C/E2C)/d ln R_L 은 검출기 보정이 기울기의 11–25%, 그 생성기 의존성이 0.7–3.1%, 강입자화가 bin 당 최대 15%
+- jet pT 정규화(CMS 방식)로 하면 검출기 보정 9–15%, 응답 의존 2–3% → charged 측정에는 ΣpT 정규화가 유리. 이론이 그 정규화·track 으로 계산 가능한지가 교수님과 상의할 점
+- 생성기: 기울기가 pT 와 함께 감소, 쿼크·글루온 jet 각각 안에서 15–16% (1-loop running 8.5% 보다 큼, 정성적 일치만). 데이터 최고 pT bin 기울기 0.206 ± 0.005 vs SIM-reco 0.186 (통계만, 추적 필요)
+- 공개 EEC 라이브러리(pkomiske `eec` 0.2.0, Cython 재생성 후 빌드)와 교차 검증: N = 2, 3 모두 jet 단위 ≤ 7e-15, 합 ≤ 1.1e-13 로 일치. contact 항이 섭동 영역 비율의 25–45%, 빼면 기울기 25–36% 변화 → 이론 규약 일치 필수
+- 통계 오차를 event 단위 bootstrap 으로 재계산 (기본값으로 변경): jet 단위와 오차 비 0.995 ± 0.007 (96 항목, 200 replica) → 같은 event 두 jet 의 상관은 무시 가능. 독립 Pythia 8 run 12개의 퍼짐으로 오차 검증 χ²/ndf 77/80. 이전의 "기울기 오차 최대 2배 과소평가" 우려는 철회 (2.4σ 는 4 bin 중 하나, 우연 확률 약 4%)
+- **2D unfolding (E2C·E3C 각각, triplet 응답 새로 구현) 과 기울기 closure** ✅: SIM split closure 기울기 편향 < 0.0003 (< 0.2%). 다른 생성기 응답으로는 0.7–3.6% 남고 반복 수로 줄지 않음 → prior 가 아니라 응답의 생성기 의존성. 데이터 unfolded 기울기 0.1976 / 0.1857 / 0.1723 / 0.1745 (± 통계 0.001–0.005 ± 계통 0.003–0.006), bin-by-bin 과 0.0011 안에서 일치. 700–1000 GeV 는 Pythia 6 보다 0.024 높음 (3.0σ, 추적·JES·prior 계통 미포함)
+- **unfolded 비율·기울기 계통 오차** ✅ (E2C 와 같은 출처·크기를 E2C·E3C 에 함께, dense-core 추적 변형 추가): 비율 값 0.2–0.3% (같은 출처로 E2C shape 1.9–2.5%). 기울기 0.1976 ± 0.0009 ± 0.0054 / 0.1857 ± 0.0015 ± 0.0043 / 0.1723 ± 0.0024 ± 0.0053 / 0.1745 ± 0.0052 ± 0.0077 (2.4–3.4%, 최고 bin 5.4%). 지배 항은 응답 모형, 다음 JES. Pythia 6 과 처음 세 bin 일치, 700–1000 은 2.5σ. Pythia 8 은 처음 세 bin 에서 2.0–2.4σ 높음. prior 를 Pythia 8 원 truth 로 쓰면 첫 bin −0.011 이지만 jet pT 스펙트럼(300 GeV 생성 컷) 효과라 E2C 와 같은 정의(R_L 모양만)로 함
+- 판단: 비율 값·기울기 모두 bin-by-bin 보정으로 충분 (2D unfolding 과 일치). 남은 것: 응답 모형 항 축소(다른 생성기), jet pT 스펙트럼 prior, 2011 고유 JES/JER
+
+다음 할 일 (E3C): 이론 예측 조건 상의 (7 TeV, R = 0.5, charged, ΣpT 정규화, contact 항, pT 구간), event 단위 bootstrap.
+
+다음 할 일: 데이터에서 q/g 비율을 재는 방법(예: 전방/중앙 jet 비교) 또는 q/g 분리 관측량. Herwig 등 다른 생성기 + 간이 모형으로 응답 envelope 넓히기. jet pT 스펙트럼까지 unfolding 해서 jet 당 절대 정규화. 큰 각도 data/Pythia 6 잔여(1.10–1.16)의 원인.
 
 판단 근거와 진행 기록은 Notion 연구 허브에 남긴다 ([WORKFLOW.md](WORKFLOW.md) §4).
 이 문서는 "무엇을, 어떤 순서로, 무엇이 되면 끝인가" 만 적는다.
@@ -131,6 +145,7 @@ A1 이 있어야 A5~A8 을 고칠 때 기존 결과가 깨지지 않았음을 �
 - ~~검출기 효과 보정: Pythia + 검출기 시뮬레이션(또는 공개 MC)으로 unfolding~~ ✅ MOD SIM (Pythia 6) 으로 charged EEC, [mod_unfolding_results.md](mod_unfolding_results.md)
 - 체계 오차: JES/JER, 트래킹 효율(charged-only EEC) ✅ (크기는 2011 고유값 아님). pileup 변동 미평가
 - E3C/E2C 비율로 αs 추출 시도 (CMS 결과 재현이 목표)
+  - 타당성 점검 ✅ [e3c_feasibility.md](e3c_feasibility.md): 비율이 응답 모형 의존성을 2.7–4.9% → ≤ 0.3% 로 줄임. 이론 예측과 unfolding 이 남음
 
 ### 단계 5 — 딥러닝
 - 먼저 NanoAOD jet-level feature 로 quark/gluon 분류 (워크플로우 연습)

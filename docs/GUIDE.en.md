@@ -649,12 +649,18 @@ for i in 0 1 2 3 4 5 6 7; do s=$((220000 + 100 * i))     # Pythia 8 jets with pa
 for i in 0 1 2 3; do s=$((320000 + 100 * i))
   python src/pythia_jets.py --n-events 50000 --seed $s --tag croff_s$s \
       --set "ColourReconnection:reconnect = off"; done
+# more statistics for the response-model term only (s23*, s33*; the E3C pages use s22*, s32*)
+for i in $(seq 0 7); do s=$((230000 + 100 * i))
+  python src/pythia_jets.py --n-events 50000 --seed $s --tag nominal_s$s; done
+for i in $(seq 0 11); do s=$((330000 + 100 * i))
+  python src/pythia_jets.py --n-events 50000 --seed $s --tag croff_s$s \
+      --set "ColourReconnection:reconnect = off"; done
 python src/halfrise_study.py --pythia data/interim/pythia_jets/nominal_s22*.npz \
     --sim-files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 SIM1400:2 SIM1800:2
 python src/compare_2201_07800.py --data-files 3
 python src/response_model.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 \
-    SIM1400:2 SIM1800:2 --p8 data/interim/pythia_jets/nominal_s22*.npz \
-    --p8cr data/interim/pythia_jets/croff_s32*.npz --workers 2   # about 1.5 h
+    SIM1400:2 SIM1800:2 --p8 data/interim/pythia_jets/nominal_s2[23]*.npz \
+    --p8cr data/interim/pythia_jets/croff_s3[23]*.npz --workers 2   # about 1.5 h
 ```
 
 What they show ([mod_unfolding_followups.md](mod_unfolding_followups.md)):
@@ -666,8 +672,10 @@ What they show ([mod_unfolding_followups.md](mod_unfolding_followups.md)):
   weight below R_L = 0.01 than ours. Do not compare shapes across normalisers.
 - **Response model:** an efficiency × resolution × fake model, measured on SIM and calibrated so
   that it reproduces SIM when measured the same way. It reproduces GEANT4 to 2–8% in region
-  means. Applied to Pythia 8 it gives 2.6–4.6% at small angle and 0.105 on the half-rise ratio,
-  which becomes 0.868 ± 0.036 ± 0.111.
+  means. Applied to Pythia 8 (16 × 50k events per setting) it gives 2.2–5.0% at small angle and
+  0.017 on the half-rise ratio, which becomes 0.868 ± 0.036 ± 0.040. With only 4 × 50k CR-off
+  events the term was 0.105, a statistical fluctuation. When the response noise is as large as
+  the term, add statistics first.
 
 **Lesson worth keeping:** a quantity measured through a matching (efficiency, residual) is not
 the true quantity. A model that applies it and is then measured again counts the matching
@@ -702,7 +710,7 @@ With seed 12345 these numbers must agree. If any differs, the environment or the
 | Pythia numbers in a conda environment differ from the checklist | the conda-forge `pythia8` is installed (different version) | recreate the environment from the current `environment.yml` (PyPI `pythia8mc==8.318.3`) |
 | `import pandas` fails in a conda environment | a Python 3.11 environment (numpy downgrade) | recreate it from the current `environment.yml` (Python 3.13) |
 | notebook prints `존재함: False` ("exists: False") | practice file missing | run `python src/make_sample.py` first |
-| `analyze_mod.py` hangs on download or gets 403 | network blocks zenodo.org | in a cloud environment, add `zenodo.org` to Allowed domains and start a **new session**; or download in a browser and pass `--files` |
+| `analyze_mod.py` hangs on download or gets 403 | network blocks zenodo.org | in a cloud environment, add `zenodo.org` to Allowed domains. **It takes effect in the same session**: rerun once `curl -sS -o /dev/null -w '%{http_code}\n' https://zenodo.org/api/records/3340205` gives 200. Start a new session only if it still gives 403. Or download in a browser and pass `--files` |
 | step 7 says "no Pythia table" | step 6 not run (tables are not committed) | run step 6 first |
 | after a run, `git status` shows modified `results/figures/*.png` | redrawing changes the bytes slightly | normal if the numbers match; restore with `git checkout results/figures` |
 | numbers differ slightly on another machine | package versions | use the exact versions in `requirements.txt` |

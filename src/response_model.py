@@ -25,8 +25,8 @@ Stages (each cached in data/interim/response_model/):
 
 Usage (after unfold_mod.py, sim_particles.py and pythia_jets.py; see the docs page):
   python src/response_model.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 \
-      SIM1000:2 SIM1400:2 SIM1800:2 --p8 data/interim/pythia_jets/nominal_s22*.npz \
-      --p8cr data/interim/pythia_jets/croff_s32*.npz
+      SIM1000:2 SIM1400:2 SIM1800:2 --p8 data/interim/pythia_jets/nominal_s2[23]*.npz \
+      --p8cr data/interim/pythia_jets/croff_s3[23]*.npz       # 16 + 16 runs of 50k events
 """
 
 from __future__ import annotations

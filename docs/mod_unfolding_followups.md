@@ -23,11 +23,16 @@ answers three questions left open there.
 - (3) **The response-model uncertainty is large for the half-rise but small for the shape.**
   - A simplified detector model is measured on the SIM jets and validated against GEANT4. It is
     then applied to Pythia 8 and the data are unfolded again with that response.
-  - The resulting term is 2.6–4.6% at R_L < 0.01, ≤ 1.5% at 0.01–0.1, and 1.4–3.6% at
-    0.1–0.5. On the half-rise it is up to 0.14 GeV, and 0.105 on the 700–1000 / 375–450 ratio.
-  - Conclusions: the fixed R_L·pT scale is **kept**. The ratio is 0.868 ± 0.036 ± 0.111, against
-    1.92 for a fixed angle. The small-angle excess over Pythia 8 keeps its size (17–21%), but its
-    significance falls from 2.0–3.5σ to 1.8–2.6σ per pT bin.
+  - With 16 × 50k events per Pythia 8 setting, the term is 2.2–5.0% at R_L < 0.01, ≤ 1.1% at
+    0.01–0.1, and 1.7–3.4% at 0.1–0.5. On the half-rise it is up to 0.11 GeV, and 0.017 on the
+    700–1000 / 375–450 ratio.
+  - On the ratio, both generator shifts are within 1σ of the statistical noise of the response
+    (±0.015 and ±0.023), so the term there is at the level that statistics can resolve.
+  - An earlier estimate with 4 × 50k CR-off events gave 0.105 on the ratio. That was mostly a
+    statistical fluctuation (about 2.3σ from what the 12 added runs imply).
+  - Conclusions: the fixed R_L·pT scale is **kept**. The ratio is 0.868 ± 0.036 ± 0.040, against
+    1.92 for a fixed angle. The small-angle excess over Pythia 8 keeps its size (17–21%) at
+    2.0–2.5σ per pT bin (2.0–3.5σ without this term).
 
 ```bash
 # inputs: the 27 SIM files and 3 data files of mod_unfolding_results.md
@@ -38,12 +43,18 @@ for i in 0 1 2 3 4 5 6 7; do s=$((220000 + 100 * i))     # Pythia 8 nominal, 8 x
 for i in 0 1 2 3; do s=$((320000 + 100 * i))             # Pythia 8, colour reconnection off
   python src/pythia_jets.py --n-events 50000 --seed $s --tag croff_s$s \
       --set "ColourReconnection:reconnect = off"; done
+# more statistics for the response-model term only (s23*, s33*; the E3C pages use s22*, s32*)
+for i in $(seq 0 7); do s=$((230000 + 100 * i))
+  python src/pythia_jets.py --n-events 50000 --seed $s --tag nominal_s$s; done
+for i in $(seq 0 11); do s=$((330000 + 100 * i))
+  python src/pythia_jets.py --n-events 50000 --seed $s --tag croff_s$s \
+      --set "ColourReconnection:reconnect = off"; done
 python src/halfrise_study.py --pythia data/interim/pythia_jets/nominal_s22*.npz \
     --sim-files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 SIM1400:2 SIM1800:2
 python src/compare_2201_07800.py --data-files 3
 python src/response_model.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 \
-    SIM1400:2 SIM1800:2 --p8 data/interim/pythia_jets/nominal_s22*.npz \
-    --p8cr data/interim/pythia_jets/croff_s32*.npz --workers 2
+    SIM1400:2 SIM1800:2 --p8 data/interim/pythia_jets/nominal_s2[23]*.npz \
+    --p8cr data/interim/pythia_jets/croff_s3[23]*.npz --workers 2
 ```
 
 Each Pythia 8 run takes about 7 min and 1.6 GB. Generation runs in blocks of 10k events with seeds
@@ -282,17 +293,22 @@ Panel (a). Model / SIM-reco, charged EEC pT > 1 GeV, mean over bins (reco pT bin
 ### Second responses and the re-unfolding
 Responses are built exactly as in `unfold_mod.py` (pair level, same binning, 20 sub-samples):
 - **Pythia 6 + model:** the 27 SIM files, with the real SIM reco jet pT.
-- **Pythia 8 + model:** 8 × 50k events, nominal Monash settings.
-- **Pythia 8 CR off + model:** 4 × 50k events with `ColourReconnection:reconnect = off`, as a
-  hadronisation-side variation.
+- **Pythia 8 + model:** 16 × 50k events, nominal Monash settings (seeds `nominal_s22*` and
+  `nominal_s23*`).
+- **Pythia 8 CR off + model:** 16 × 50k events with `ColourReconnection:reconnect = off`, as a
+  hadronisation-side variation (`croff_s32*` and `croff_s33*`).
+- The `s23*` / `s33*` runs were added only to reduce the response noise of this term. The
+  E3C pages ([e3c_feasibility.md](e3c_feasibility.md)) use the first 8 + 4 runs (`s22*`, `s32*`)
+  and are unchanged.
 
 **Iterations.** The CMS stopping rule chooses n = 3 for all three model responses (χ²(n = 2) = 285 /
-634 / 740 for 200 bins) and n = 2 for the nominal. To compare like with like, the term uses
+610 / 655 for 200 bins) and n = 2 for the nominal. To compare like with like, the term uses
 n = 2 for all. The n = 3 results are listed below.
 
 **Prior.** At n = 2 the result still depends on the prior (stress test in
-mod_unfolding_results.md). The raw Pythia 8 truth also carries its statistical noise: the
-truth half-rise of the CR-off sample is not monotonic (2.87 GeV at 550–700, 2.94 GeV at 700–1000).
+mod_unfolding_results.md). The raw Pythia 8 truth also carries its statistical noise. With
+4 × 50k events, the truth half-rise of the CR-off sample was not monotonic (2.87 GeV at 550–700,
+2.94 GeV at 700–1000); with 16 × 50k it is 2.96 and 2.93 GeV.
 - The prior dependence is already a separate systematic. The term therefore uses the Pythia 8
   responses with the Pythia 6 + model prior, so that **only the response changes**.
 
@@ -300,36 +316,47 @@ truth half-rise of the CR-off sample is not monotonic (2.87 GeV at 550–700, 2.
 |---|---|---|
 | Pythia 6 + GEANT4 (nominal) | 2.844 / 2.785 / 2.749 / 2.468 | 0.868 |
 | Pythia 6 + model | 2.573 / 2.544 / 2.504 / 2.707 | 1.052 |
-| Pythia 8 + model, its own prior | 2.680 / 2.586 / 2.666 / 2.789 | 1.040 |
-| Pythia 8 CR off + model, its own prior | 2.760 / 2.546 / 2.564 / 2.573 | 0.932 |
-| **Pythia 8 + model, Pythia 6 + model prior** | 2.622 / 2.586 / 2.569 / 2.823 | 1.077 |
-| **Pythia 8 CR off + model, Pythia 6 + model prior** | 2.712 / 2.529 / 2.601 / 2.570 | 0.948 |
-| n = 3 (rule), own prior: Pythia 6 / Pythia 8 / CR off + model | – | 1.076 / 1.069 / 0.929 |
+| Pythia 8 + model, its own prior | 2.677 / 2.577 / 2.607 / 2.820 | 1.053 |
+| Pythia 8 CR off + model, its own prior | 2.641 / 2.533 / 2.571 / 2.772 | 1.050 |
+| **Pythia 8 + model, Pythia 6 + model prior** | 2.641 / 2.566 / 2.578 / 2.818 | 1.067 |
+| **Pythia 8 CR off + model, Pythia 6 + model prior** | 2.640 / 2.533 / 2.558 / 2.733 | 1.035 |
+| n = 3 (rule), own prior: Pythia 6 / Pythia 8 / CR off + model | – | 1.076 / 1.090 / 1.069 |
 
 **Response-model term = envelope of |(Pythia 8 variant + model) − (Pythia 6 + model)|**, common
 prior, n = 2:
 
 | | 375–450 | 450–550 | 550–700 | 700–1000 |
 |---|---|---|---|---|
-| Pythia 8: shape shift R_L < 0.01 / 0.01–0.1 / 0.1–0.5 | −4.2 / −0.6 / +2.3% | −2.6 / −0.0 / +1.5% | −0.5 / −0.4 / +1.1% | −2.0 / −1.5 / +3.2% |
-| CR off: shape shift | −0.8 / −0.1 / +1.9% | −0.4 / −0.4 / +1.5% | +0.5 / −1.1 / +0.6% | −2.6 / −0.7 / +3.0% |
-| **term, mean \|shift\|/shape** (smoothed) | 4.6 / 1.0 / 2.3% | 2.6 / 0.4 / 1.6% | 2.6 / 1.0 / 1.4% | 3.7 / 1.5 / 3.6% |
-| half-rise shift Pythia 8 / CR off [GeV] | +0.049 / +0.139 | +0.042 / −0.015 | +0.065 / +0.097 | +0.116 / −0.137 |
-| **term on the half-rise [GeV]** | **0.139** | **0.042** | **0.097** | **0.137** |
-| statistical noise of the Pythia 8 / CR-off response [GeV] | 0.023 / 0.048 | 0.027 / 0.042 | 0.028 / 0.048 | 0.045 / 0.098 |
+| Pythia 8: shape shift R_L < 0.01 / 0.01–0.1 / 0.1–0.5 | −5.0 / −0.3 / +2.2% | −3.2 / −0.1 / +1.6% | −1.4 / −0.5 / +1.4% | −1.3 / −1.1 / +3.3% |
+| CR off: shape shift | −4.3 / −0.2 / +2.1% | −0.4 / −0.7 / +1.8% | −2.3 / −0.7 / +2.0% | −0.3 / −0.8 / +2.6% |
+| **term, mean \|shift\|/shape** (smoothed) | 5.0 / 1.0 / 2.3% | 3.3 / 0.7 / 1.7% | 2.7 / 0.8 / 1.8% | 2.2 / 1.1 / 3.4% |
+| half-rise shift Pythia 8 / CR off [GeV] | +0.068 / +0.067 | +0.022 / −0.011 | +0.074 / +0.055 | +0.111 / +0.027 |
+| **term on the half-rise [GeV]** | **0.068** | **0.022** | **0.074** | **0.111** |
+| statistical noise of the Pythia 8 / CR-off response [GeV] | 0.022 / 0.028 | 0.023 / 0.030 | 0.028 / 0.021 | 0.038 / 0.052 |
 
 - **Smoothing.** Per R_L bin, the ratio of the two unfolded shapes is smoothed with the degree-4
   polynomial of the stress test (`smooth_ratio`), weighted by the response-resampling error of
   the Pythia 8 response.
-  - The raw per-bin |difference| also contains that noise. It gives 4.1–6.3% at R_L < 0.01 and is
+  - The raw per-bin |difference| also contains that noise. It gives 3.2–5.7% at R_L < 0.01 and is
     kept in `results/tables/response_model_combined.json` as an upper bound.
-- **On the ratio.** The shift is +0.025 ± 0.020 for Pythia 8 and **−0.105 ± 0.045** for CR off
-  (± the statistical noise of that response, from 50 resamples of its 20 sub-samples). The term
-  is **0.105**.
-  - The CR-off shift is 2.3 times its noise. Part of it may still be statistical: CR off has
-    only 4 × 50k events.
+- **On the ratio.** The shift is +0.015 ± 0.015 for Pythia 8 and −0.017 ± 0.023 for CR off (±
+  the statistical noise of that response, from 50 resamples of its 20 sub-samples). The term is
+  **0.017**.
+  - Both shifts are within 1σ of zero, so a generator dependence of the ratio is **not
+    resolved** at this statistics. The term is the size statistics can exclude, not a measured
+    effect.
+  - A more conservative choice, |shift| plus the response noise (about 0.04), would make the
+    ratio's systematic 0.054 instead of 0.040. The conclusions below hold either way.
+- **History: why 16 runs.** With 8 + 4 runs (the first version of this page) the CR-off shift was
+  −0.105 ± 0.045 and the term was 0.105.
+  - If the 16-run shift is the run-weighted average, the 12 added CR-off runs imply about
+    +0.01 (inferred, not unfolded separately). Against the first 4 runs (noise ±0.045 and
+    about ±0.026) that is a 2.3σ difference, so the first value was most likely a fluctuation of
+    a small sample.
+  - The response noise is now ±0.015 / ±0.023 (it was ±0.020 / ±0.045). It scales with
+    1/√(number of runs) as expected.
 - **Why the half-rise reacts so strongly.** The shapes move by at most 5% in any region, but the
-  half-rise moves by up to 0.14 GeV (5%). The half-rise is where the rising edge crosses half of
+  half-rise moves by up to 0.11 GeV (4%). The half-rise is where the rising edge crosses half of
   the maximum. A few-% tilt of the edge moves that crossing by a comparable fraction, and the
   ratio of two such crossings doubles the effect.
 
@@ -337,20 +364,22 @@ prior, n = 2:
 
 | | before | **with the response-model term** |
 |---|---|---|
-| half-rise R_L·⟨pT⟩ [GeV] (± stat ± syst) | 2.84 ± 0.02 ± 0.10 / 2.79 ± 0.02 ± 0.05 / 2.75 ± 0.04 ± 0.09 / 2.47 ± 0.10 ± 0.07 | 2.84 ± 0.02 ± **0.17** / 2.79 ± 0.02 ± **0.07** / 2.75 ± 0.04 ± **0.13** / 2.47 ± 0.10 ± **0.16** |
-| ratio 700–1000 / 375–450 | 0.868 ± 0.036 ± 0.036 | 0.868 ± 0.036 ± **0.111** |
-| unfolded / Pythia 8, R_L < 0.01 | 1.21 ± 0.06 / 1.17 ± 0.07 / 1.18 ± 0.08 / 1.20 ± 0.10 | 1.21 ± 0.08 / 1.17 ± 0.07 / 1.18 ± 0.08 / 1.20 ± 0.11 |
+| half-rise R_L·⟨pT⟩ [GeV] (± stat ± syst) | 2.84 ± 0.02 ± 0.10 / 2.79 ± 0.02 ± 0.05 / 2.75 ± 0.04 ± 0.09 / 2.47 ± 0.10 ± 0.07 | 2.84 ± 0.02 ± **0.12** / 2.79 ± 0.02 ± **0.06** / 2.75 ± 0.04 ± **0.11** / 2.47 ± 0.10 ± **0.13** |
+| ratio 700–1000 / 375–450 | 0.868 ± 0.036 ± 0.036 | 0.868 ± 0.036 ± **0.040** |
+| unfolded / Pythia 8, R_L < 0.01 | 1.21 ± 0.06 / 1.17 ± 0.07 / 1.18 ± 0.08 / 1.20 ± 0.10 | 1.21 ± 0.09 / 1.17 ± 0.08 / 1.18 ± 0.09 / 1.20 ± 0.10 |
 
 **Do the conclusions hold?**
-- **The fixed R_L·pT scale: kept.** 0.868 ± 0.117 (total) against 1.92 for a fixed angle is 9σ.
-  - The fall below 1 (−0.13 ± 0.12) is now only 1.1σ.
-  - Pythia 6 (0.917) and Pythia 8 (0.889) are within 0.4σ.
+- **The fixed R_L·pT scale: kept.** 0.868 ± 0.054 (total) against 1.92 for a fixed angle is
+  more than 19σ.
+  - The fall below 1 (−0.13 ± 0.05) is 2.5σ, as before the response-model term (2.6σ).
+  - Pythia 6 (0.917) and Pythia 8 (0.889) are within 0.9σ. Section 1 explains their fall by the
+    quark/gluon mix.
   - The detector-level growth (ratio 1.38) is a detector effect, as before.
 - **17–21% more small-angle weight than Pythia 8.318: the size is kept, the significance is
   lower.**
-  - Per pT bin, the excess is 2.6 / 2.3 / 2.1 / 1.8σ (it was 3.5 / 2.4 / 2.3 / 2.0σ). With the
-    raw per-bin envelope instead of the smoothed term, the errors are 0.10 / 0.09 / 0.09 / 0.13.
-  - The Pythia 8-like response moves the small-angle region down by 0.5–4%. The direction is
+  - Per pT bin, the excess is 2.5 / 2.1 / 2.1 / 2.0σ (it was 3.5 / 2.4 / 2.3 / 2.0σ). With the
+    raw per-bin envelope instead of the smoothed term, the errors are 0.09 / 0.08 / 0.09 / 0.11.
+  - The Pythia 8-like response moves the small-angle region down by 1–5%. The direction is
     toward Pythia 8, but the shift is far smaller than the 17–21%.
   - The pT bins share most systematics, so their significances cannot be combined as
     independent.
@@ -370,9 +399,9 @@ prior, n = 2:
   carry over.
 - **Bin-level non-closure against GEANT4** of up to −17% / +20% near the half-rise and +10–25%
   above R_L = 0.3. The term assumes that this non-closure cancels in the generator difference.
-- **Only two alternative generator settings** (Pythia 8 Monash, Pythia 8 CR off), with 8 and 4 ×
-  50k events. Their response noise (±0.020 and ±0.045 on the ratio) is comparable to the shifts.
-  Herwig or Sherpa were not available here.
+- **Only two alternative generator settings** (Pythia 8 Monash, Pythia 8 CR off), with 16 × 50k
+  events each. Their response noise (±0.015 and ±0.023 on the ratio) is as large as the shifts,
+  so the ratio's term is a statistical bound. Herwig or Sherpa were not used.
 - **Jet pT for Pythia 8** is smeared with SIM ratios from GEN pT ≥ 450 GeV for all jets below 550 GeV.
 
 ### Reproduction
@@ -381,7 +410,7 @@ prior, n = 2:
 | tests | `python -m pytest -q tests`: 107 passed (88 before this page) |
 | inputs re-made in this container | data: 284059 jets, half-rise 2.94 / 3.25 / 3.67 / 4.57 GeV, data/Pythia 8 0.58 / 0.91 / 1.32. Pythia 8 mod2011: 14785 jets (n_eff 5840), ⟨pT⟩ 447.7. Pythia 8 charged, 4 × 50k: ⟨n⟩ 17.9–18.2 |
 | `unfold_mod.py` | half-rise 2.844 / 2.785 / 2.749 / 2.468 GeV, ratio 0.868 ± 0.036 ± 0.036: identical to mod_unfolding_results.md |
-| `response_model.py` | numbers above (measurement 8 min, calibration 4 × 8 min, validation 10 min, responses and unfolding about 40 min, 3 workers). The nominal χ²(n = 2) here is 112.7, not 107.9, because this script draws its own 100 bootstrap replicas (seed 2026, a different sequence). n = 2 is chosen either way |
+| `response_model.py` | numbers above (measurement 8 min, calibration 4 × 8 min, validation 10 min, responses and unfolding about 40 min, 3 workers). Adding the 20 runs `s23*`/`s33*` later: generation 27 min with 4 in parallel, then only their responses and the unfolding are recomputed (cached stages reused). The nominal χ²(n = 2) here is 112.7, not 107.9, because this script draws its own 100 bootstrap replicas (seed 2026, a different sequence). n = 2 is chosen either way |
 
 Outputs: `results/tables/response_model_summary.json` (validation, unfolding, differences) and
 `results/tables/response_model_combined.json` (the term and the updated numbers).

@@ -5,9 +5,13 @@ docs/mod_unfolding_followups.md need the particles themselves (other thresholds,
 a detector model fitted to gen <-> reco), so this script stores, per SIM file:
 
 * per jet: reco JEC-corrected pT, matched GEN-jet pT, weight, hard-parton PDG id (``hard_pid``,
-  0 = no parton associated), and the same random sub-sample index as ``unfold_mod.py``;
+  0 = no parton associated), the same random sub-sample index as ``unfold_mod.py``, and the
+  event key (fn, rn, lbn, evn) for event-level resampling;
 * charged GEN particles of the matched GEN jet, all pT (pT, eta, phi, charge, flat);
 * charged reco PFCs after CHS, all pT (pT, eta, phi, charge, flat).
+
+With ``--data-files N`` the first N data files are stored too (reco JEC-corrected pT, weight,
+charged PFCs after CHS; docs/e3c_feasibility.md needs the particles for the E3C).
 
 Rapidity is converted to pseudorapidity exactly as in ``unfold_mod.mod_to_particles``.
 Only jets with a matched GEN jet are kept (as in the response of unfold_mod.py).
@@ -44,6 +48,16 @@ def _flat(p, prefix):
                for k in ("pt", "eta", "phi", "charge")}}
 
 
+def event_key(ds):
+    """Per-jet event identifier (fn, rn, lbn, evn) of a MODDataset, int64 (n_jets, 4).
+
+    Jets with the same key come from the same event (MOD stores up to two jets per event);
+    the event-level bootstrap of e3c_feasibility.py resamples events with this key.
+    """
+    cols = list(ds.jets_i_cols)
+    return np.asarray(ds.jets_i[:, [cols.index(c) for c in ("fn", "rn", "lbn", "evn")]], np.int64)
+
+
 def process(path: str) -> str:
     import energyflow as ef
 
@@ -67,19 +81,42 @@ def process(path: str) -> str:
     np.savez(out, orig_total_weight=float(ds._orig_total_weight),
              corr_pt=np.asarray(ds.corr_jet_pts, float)[idx], gen_pt=gen_pt[idx],
              weight=np.asarray(ds.weights, float)[idx], group=grp[idx], hard_pid=hard[idx],
+             event_key=event_key(ds)[idx],
              **_flat(g, "g"), **_flat(r, "r"))
+    return str(out)
+
+
+def process_data(path: str) -> str:
+    """Data file: reco JEC-corrected jet pT, weight and charged PFCs after CHS (all pT)."""
+    import energyflow as ef
+
+    path = pathlib.Path(path)
+    out = CACHE / (path.stem + ".npz")
+    if out.exists():
+        return str(out)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    ds = ef.mod.MODDataset(str(path), SELECTION, store_gens=False)
+    r = mod_to_particles(list(ds.pfcs), charged_only=True)
+    np.savez(out, corr_pt=np.asarray(ds.corr_jet_pts, float), event_key=event_key(ds),
+             weight=np.asarray(ds.weights, float), **_flat(r, "r"))
     return str(out)
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--files", nargs="+", required=True)
+    ap.add_argument("--files", nargs="*", default=[])
+    ap.add_argument("--data-files", type=int, default=0,
+                    help="also extract the first N data files (reco only)")
     ap.add_argument("--workers", type=int, default=4)
     args = ap.parse_args()
+    from unfold_mod import _data_files
     files = [str(f) for _, f in _sim_files(args.files)]
+    data = [str(f) for f in _data_files(args.data_files)] if args.data_files else []
     with ProcessPoolExecutor(args.workers) as ex:
         for c in ex.map(process, files):
+            print(c, flush=True)
+        for c in ex.map(process_data, data):
             print(c, flush=True)
     return 0
 

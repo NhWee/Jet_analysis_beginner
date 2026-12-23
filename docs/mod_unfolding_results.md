@@ -43,10 +43,10 @@ sits at a fixed R_L.**
 
 | jet pT [GeV] | ⟨pT^gen⟩ | data, detector level | **data, unfolded** | bin-by-bin | Pythia 6 Z2 (SIM gen) | Pythia 8.318 |
 |---|---|---|---|---|---|---|
-| 375–450 | 409.1 | 3.55 | **2.84 ± 0.02 ± 0.17** | 2.86 | 2.91 | 3.21 ± 0.04 |
-| 450–550 | 488.7 | 3.71 | **2.79 ± 0.02 ± 0.07** | 2.81 | 2.85 | 3.18 ± 0.06 |
-| 550–700 | 603.4 | 4.08 | **2.75 ± 0.04 ± 0.13** | 2.73 | 2.75 | 2.98 ± 0.08 |
-| 700–1000 | 783.4 | 4.92 | **2.47 ± 0.10 ± 0.16** | 2.41 | 2.67 | 2.94 ± 0.07 |
+| 375–450 | 409.1 | 3.55 | **2.84 ± 0.02 ± 0.12** | 2.86 | 2.91 | 3.21 ± 0.04 |
+| 450–550 | 488.7 | 3.71 | **2.79 ± 0.02 ± 0.06** | 2.81 | 2.85 | 3.18 ± 0.06 |
+| 550–700 | 603.4 | 4.08 | **2.75 ± 0.04 ± 0.11** | 2.73 | 2.75 | 2.98 ± 0.08 |
+| 700–1000 | 783.4 | 4.92 | **2.47 ± 0.10 ± 0.13** | 2.41 | 2.67 | 2.94 ± 0.07 |
 
 Values are the half-rise R_L·⟨pT⟩ in GeV for charged particles with pT > 1 GeV. Unfolded values
 are ± stat ± syst. The systematic includes the response-model term of
@@ -54,18 +54,18 @@ are ± stat ± syst. The systematic includes the response-model term of
 it, the systematics were 0.10 / 0.05 / 0.09 / 0.07 GeV. The half-rise is the R_L at which the
 small-angle side reaches half the turnover value. Detector-level values use the mean reco pT; the others use the mean gen-jet pT.
 
-- **Ratio of the 700–1000 to the 375–450 GeV bin: 0.868 ± 0.036 (stat) ± 0.111 (syst).**
+- **Ratio of the 700–1000 to the 375–450 GeV bin: 0.868 ± 0.036 (stat) ± 0.040 (syst).**
   Systematic shifts are applied to all pT bins together, so they are fully correlated.
-  - Of the 0.111, the response model contributes 0.105. Without it the systematic was 0.036
-    (see below).
+  - The response model contributes 0.017 (16 × 50k Pythia 8 events per setting; within 1σ of
+    its statistical noise). Without it the systematic was 0.036 (see below).
   - A fixed angle (constant R_L) would give ⟨pT⟩ ratio = **1.92**. The detector-level data give 1.38.
   - Pythia 6 gives 0.917, Pythia 8 gives 0.914.
 - **Confirmed (within the stated uncertainties):** the growth of the half-rise with pT in the
   detector-level data is removed by the unfolding. The particle-level transition scales as
   R_L ∝ 1/pT within about 13%.
-- **Constant within 1.1σ once the response model is included.** The unfolded half-rise falls
-  by 13 ± 12% from 409 to 783 GeV (2.6σ without the response-model term). The generators fall
-  by 8–11%, so data and generators agree within 0.4σ (0.868 vs 0.917: −0.05 ± 0.12).
+- **Not constant at the 2.5σ level.** The unfolded half-rise falls by 13 ± 5% from 409 to
+  783 GeV, including the response-model term. The generators fall by 8–11%, so data and
+  generators agree within 0.9σ (0.868 vs 0.917: −0.05 ± 0.05).
   - **Tested in [mod_unfolding_followups.md](mod_unfolding_followups.md#1-why-the-half-rise-falls-with-pt):
     the generators' fall is entirely the quark/gluon mix.** Gluon jets have about twice the
     half-rise R_L·⟨pT⟩ of quark jets, and the gluon fraction falls with pT. With the mix of the
@@ -304,7 +304,7 @@ pT bins 375–450 / 450–550 / 550–700 / 700–1000.
 | response statistics | 50 resamples of the 20 SIM sub-samples | 1.3 / 1.2 / 1.1 / 1.2 | 0.3 / 0.3 / 0.3 / 0.4 | 0.2 / 0.3 / 0.3 / 0.4 |
 | jets lost below 375 GeV | see below, first bin only | 0.8 / – / – / – | 0.6 / – / – / – | 0.5 / – / – / – |
 | iterations | n = 2 → 3 | 0.9 / 0.9 / 1.1 / 2.0 | 0.1 / 0.1 / 0.3 / 0.6 | 0.0 / 0.1 / 0.2 / 0.3 |
-| **response model** | Pythia 8 (and CR off) + simplified detector model vs Pythia 6 + the same model, common prior, envelope, smoothed ([followups §3](mod_unfolding_followups.md#3-response-model-dependence)) | 4.6 / 2.6 / 2.6 / 3.7 | 1.0 / 0.4 / 1.0 / 1.5 | 2.3 / 1.6 / 1.4 / 3.6 |
+| **response model** | Pythia 8 (and CR off) + simplified detector model vs Pythia 6 + the same model, common prior, envelope, smoothed, 16 × 50k events each ([followups §3](mod_unfolding_followups.md#3-response-model-dependence)) | 5.0 / 3.3 / 2.7 / 2.2 | 1.0 / 0.7 / 0.8 / 1.1 | 2.3 / 1.7 / 1.8 / 3.4 |
 
 **Half-rise R_L·⟨pT⟩ [GeV], shift per source (375–450 / 450–550 / 550–700 / 700–1000):**
 
@@ -320,8 +320,8 @@ pT bins 375–450 / 450–550 / 550–700 / 700–1000.
 | jets lost below 375 GeV | +0.043 / – / – / – | −0.013 |
 | iterations | +0.003 / +0.003 / +0.008 / −0.037 | −0.014 |
 | total syst before the response model | 0.103 / 0.054 / 0.087 / 0.073 | 0.036 |
-| **response model** (envelope of Pythia 8 / CR off; see followups §3) | ±0.139 / 0.042 / 0.097 / 0.137 | ±0.105 |
-| **total syst** | **0.173 / 0.069 / 0.130 / 0.155** | **0.111** |
+| **response model** (envelope of Pythia 8 / CR off; see followups §3) | ±0.068 / 0.022 / 0.074 / 0.111 | ±0.017 |
+| **total syst** | **0.123 / 0.059 / 0.114 / 0.133** | **0.040** |
 
 **Notes on the sources**
 - **Tracking efficiency.** Removing tracks moves every pT bin the same way (−0.03 to −0.04 GeV),
@@ -378,7 +378,7 @@ pT bins 375–450 / 450–550 / 550–700 / 700–1000.
 
 - **Small angle (confirmed within uncertainties).** At particle level the data agree with
   Pythia 6 Z2. They have 17–21% more small-angle weight than Pythia 8.318. With the
-  response-model term the significance is 2.6 / 2.3 / 2.1 / 1.8σ per pT bin (without it,
+  response-model term the significance is 2.5 / 2.1 / 2.1 / 2.0σ per pT bin (without it,
   2.0–3.5σ). The uncertainties in the table below do not yet include that term.
   - At detector level the comparison with Pythia 8 was 0.58. That was the detector, not physics.
 - **Large angle (observation).** The data excess over Pythia 6 at R_L = 0.1–0.5 remains after

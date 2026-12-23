@@ -5,7 +5,10 @@ docs/mod_unfolding_followups.md need the *particles* instead, so that the partic
 quark/gluon tag and a detector model can be applied afterwards without generating again:
 
 * every selected jet is stored with its pT, eta, phi, event weight and a hard-parton tag;
-* its **charged** constituents (pT, eta, phi, charge) with pT > ``--store-pt-min``.
+* its **charged** constituents (pT, eta, phi, charge) with pT > ``--store-pt-min``
+  (with ``--all-particles``: all visible constituents, neutral ones with charge 0. Needed at
+  parton level, ``--set "HadronLevel:all = off"``, where gluons carry no charge; the counter
+  ``n_ch`` then counts all stored constituents).
 
 Generation and jet selection are those of the ``mod2011`` preset of validate_eec_pythia.py
 (7 TeV, HardQCD:all, pTHatMin 150 GeV with bias power 4, the two hardest anti-kT R = 0.5 jets
@@ -123,6 +126,8 @@ def main() -> int:
     ap.add_argument("--store-pt-min", type=float, default=0.0,
                     help="store charged constituents above this pT [GeV]")
     ap.add_argument("--tag-dr", type=float, default=0.5)
+    ap.add_argument("--all-particles", action="store_true",
+                    help="store neutral constituents too (charge 0), e.g. for parton level")
     ap.add_argument("--set", nargs="*", default=[], help="extra Pythia settings")
     ap.add_argument("--block", type=int, default=10000, help="events per generation block")
     args = ap.parse_args()
@@ -139,7 +144,10 @@ def main() -> int:
         parts, w, partons = generate(n, args.seed + b // args.block, cfg, args.set)
         jpt, jeta, jphi, jw, ev, flav, cf = select_jets(parts, w, partons, cfg, args.jet_pt_min,
                                                          args.tag_dr)
-        ch = cf[(cf.charge != 0) & (cf.pt > args.store_pt_min)]
+        keep = cf.pt > args.store_pt_min
+        if not args.all_particles:
+            keep = keep & (cf.charge != 0)
+        ch = cf[keep]
         cols["jet_pt"].append(jpt), cols["jet_eta"].append(jeta), cols["jet_phi"].append(jphi)
         cols["jet_w"].append(jw), cols["jet_event"].append(ev + ev_off)
         cols["flavour"].append(flav), cols["n_ch"].append(ak.to_numpy(ak.num(ch)))
@@ -152,6 +160,7 @@ def main() -> int:
     out = OUT / f"{args.tag}.npz"
     np.savez(out, settings=np.array(args.set, dtype=str), seed=args.seed,
              n_events=args.n_events, jet_pt_min=args.jet_pt_min,
+             all_particles=args.all_particles,
              **{k: np.concatenate(v) for k, v in cols.items()})
     fl = np.concatenate(cols["flavour"])
     jw = np.concatenate(cols["jet_w"])

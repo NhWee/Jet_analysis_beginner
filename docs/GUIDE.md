@@ -617,12 +617,18 @@ for i in 0 1 2 3 4 5 6 7; do s=$((220000 + 100 * i))     # parton 태그가 있�
 for i in 0 1 2 3; do s=$((320000 + 100 * i))
   python src/pythia_jets.py --n-events 50000 --seed $s --tag croff_s$s \
       --set "ColourReconnection:reconnect = off"; done
+# 응답 모형 항 전용 추가 통계 (s23*, s33*; E3C 문서는 s22*, s32* 만 쓴다)
+for i in $(seq 0 7); do s=$((230000 + 100 * i))
+  python src/pythia_jets.py --n-events 50000 --seed $s --tag nominal_s$s; done
+for i in $(seq 0 11); do s=$((330000 + 100 * i))
+  python src/pythia_jets.py --n-events 50000 --seed $s --tag croff_s$s \
+      --set "ColourReconnection:reconnect = off"; done
 python src/halfrise_study.py --pythia data/interim/pythia_jets/nominal_s22*.npz \
     --sim-files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 SIM1400:2 SIM1800:2
 python src/compare_2201_07800.py --data-files 3
 python src/response_model.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 \
-    SIM1400:2 SIM1800:2 --p8 data/interim/pythia_jets/nominal_s22*.npz \
-    --p8cr data/interim/pythia_jets/croff_s32*.npz --workers 2   # 약 1.5 시간
+    SIM1400:2 SIM1800:2 --p8 data/interim/pythia_jets/nominal_s2[23]*.npz \
+    --p8cr data/interim/pythia_jets/croff_s3[23]*.npz --workers 2   # 약 1.5 시간
 ```
 
 무엇을 보여 주나 ([mod_unfolding_followups.md](mod_unfolding_followups.md)):
@@ -633,8 +639,9 @@ python src/response_model.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:
   ~10⁻²)만 비교할 수 있다. 그들의 정규화(jet pT²)는 우리 것보다 R_L < 0.01 에 23% 많은 가중치를
   준다. 정규화가 다른 모양끼리 비교하지 말 것.
 - **응답 모형:** 효율 × 분해능 × fake 모형을 SIM 에서 재고, 같은 방식으로 다시 재면 SIM 이 나오도록
-  보정한다. 영역 평균으로 GEANT4 를 2–8% 안에서 재현한다. Pythia 8 에 적용하면 작은 각도 2.6–4.6%,
-  half-rise 비 0.105 의 체계 오차가 나오고, 비는 0.868 ± 0.036 ± 0.111 이 된다.
+  보정한다. 영역 평균으로 GEANT4 를 2–8% 안에서 재현한다. Pythia 8 (설정마다 16 × 50k) 에 적용하면
+  작은 각도 2.2–5.0%, half-rise 비 0.017 의 체계 오차가 나오고, 비는 0.868 ± 0.036 ± 0.040 이 된다.
+  처음 4 × 50k 로는 CR off 항이 0.105 였다 — 통계 요동이었다. 응답 잡음이 항만큼 크면 통계부터 늘린다.
 
 **남길 교훈:** 매칭을 거쳐 잰 양(효율, 잔차)은 참값이 아니다. 그것을 적용한 모형을 다시 같은
 방식으로 재면 매칭의 부산물을 두 번 센다. 매개변수 모형은 자기 출력을 같은 방식으로 재서 확인한다.
@@ -668,7 +675,7 @@ seed 12345 로 돌렸을 때 반드시 같아야 하는 숫자다. 하나라도 
 | conda 환경에서 Pythia 숫자가 확인표와 다름 | conda-forge 판 `pythia8` 이 설치됨 (버전 다름) | 현재 `environment.yml` 로 환경을 다시 만든다 (PyPI `pythia8mc==8.318.3`) |
 | conda 환경에서 `import pandas` 실패 | Python 3.11 환경 (numpy 다운그레이드) | 현재 `environment.yml` (Python 3.13) 로 다시 만든다 |
 | 노트북에서 `존재함: False` | 연습용 파일이 없음 | `python src/make_sample.py` 먼저 |
-| `analyze_mod.py` 가 다운로드에서 멈추거나 403 | 네트워크가 zenodo.org 를 막음 | 클라우드 환경이면 Allowed domains 에 `zenodo.org` 추가 후 **새 세션**. 또는 브라우저로 받아 `--files` |
+| `analyze_mod.py` 가 다운로드에서 멈추거나 403 | 네트워크가 zenodo.org 를 막음 | 클라우드 환경이면 Allowed domains 에 `zenodo.org` 추가. **같은 세션에서 바로 적용된다**: `curl -sS -o /dev/null -w '%{http_code}\n' https://zenodo.org/api/records/3340205` 가 200 이면 다시 실행. 그래도 403 이면 새 세션. 또는 브라우저로 받아 `--files` |
 | 7단계가 "no Pythia table" | 6단계를 안 돌림 (표는 커밋되지 않음) | 6단계 먼저 |
 | 실행 후 `git status` 에 `results/figures/*.png` 가 수정됨 | 그림을 다시 그리면서 바이트가 조금 달라짐 | 숫자가 같으면 정상. `git checkout results/figures` 로 되돌린다 |
 | 다른 컴퓨터에서 숫자가 미세하게 다름 | 패키지 버전 차이 | `requirements.txt` 의 정확한 버전 사용 |
