@@ -386,6 +386,32 @@ prior, n = 2:
 - **The agreement with Pythia 6 Z2 at small angle** (0.97–1.00) is unchanged within the larger
   error.
 
+### With all 18 data files (2026-12-24)
+
+`unfold_mod.py --data-files 18` (1,690,984 jets), same SIM, responses and Pythia 8 charged tables.
+- The response-model term was **not** recomputed. It is taken from above as √(0.040² − 0.036²) =
+  0.017 on the ratio.
+- The stopping rule now picks n = 3 for the charged EEC (n = 2 with 3 files) and n = 4 for all PFCs.
+  Closure over 30 half splits holds in every bin (half-rise |unfolded − truth| ≤ 0.014 ± 0.04 GeV).
+
+| | 3 files | **18 files** |
+|---|---|---|
+| half-rise R_L·⟨pT⟩ [GeV] (± stat ± syst, without the response-model term) | 2.84 ± 0.02 ± 0.10 / 2.79 ± 0.02 ± 0.05 / 2.75 ± 0.04 ± 0.09 / 2.47 ± 0.10 ± 0.07 | 2.830 ± 0.007 ± 0.102 / 2.761 ± 0.012 ± 0.065 / 2.696 ± 0.023 ± 0.080 / 2.511 ± 0.048 ± 0.091 |
+| ratio 700–1000 / 375–450 | 0.868 ± 0.036 ± 0.040 | **0.887 ± 0.017 ± 0.024** (0.017 before the response-model term) |
+| unfolded / Pythia 8, R_L < 0.01 (± total, without the response-model term) | 1.21 / 1.17 / 1.18 / 1.20 | 1.22 ± 0.06 / 1.19 ± 0.06 / 1.18 ± 0.06 / 1.20 ± 0.07 |
+| unfolded / Pythia 6, R_L < 0.01 | 0.99 / 0.97 / 0.98 / 1.00 | 1.00 / 0.99 / 0.98 / 1.00 |
+
+- **The ratio is consistent with the 3-file value** (difference +0.019; the samples overlap, so
+  this is only indicative) and its statistical error halved.
+- **The fall below 1 is now 3.8σ** (−0.113 ± 0.030; it was 2.5σ). Pythia 6 (0.917) is 1.0σ away
+  and Pythia 8 (0.889) 0.1σ. Section 1 attributes the fall to the quark/gluon mix.
+- The ratio's systematic (0.017 ⊕ 0.017) is now as large as its statistical error. The JES row
+  (−0.08 / +0.07 GeV per bin) dominates the per-bin half-rise systematic.
+- The small-angle excess over Pythia 8 (18–22%) and the agreement with Pythia 6 are unchanged.
+  Their errors are systematic-dominated (statistics already small with 3 files).
+- The committed figures of mod_unfolding_results.md stay the 3-file ones; the 18-file run
+  rewrites them locally.
+
 ### Limitations of the simplified model
 - **No dependence on η, on the neighbour's pT or charge, or on pileup** beyond what the SIM
   average contains. Efficiency depends only on pT, ΔR_nn, n₀.₀₁ and GEN-jet pT.
