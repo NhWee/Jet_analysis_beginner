@@ -86,8 +86,6 @@ only, as in §6c.
 
 ![range scan](../results/figures/eec_e3c_fit_range.png)
 
-(Right panel: preliminary, with 1 of the 8 template runs per varied coupling. Criterion 2 follows when all runs exist.)
-
 - **Lowering the upper end** to the CMS analogue (0.288) keeps the conclusion.
 - **Raising the lower end while keeping 0.380 does not keep it.** Pythia 6 is then too low by more than 2σ in
   one to three bins. Pythia 8 stays above the data in every bin except the last one of L110.
@@ -98,6 +96,42 @@ only, as in §6c.
   +0.0104 ± 0.0060, +0.0131 ± 0.0107 against +0.0074, +0.0019, +0.0006, −0.0037. That is 1.4–1.6σ per bin.
   It goes with the pattern above, but no cause was tested. The upper ranges end near the jet radius, where a boundary
   effect is possible (hypothesis).
+
+### A4. Result for criterion 2: precision and effective coupling
+
+8 template runs per coupling value. The nominal range gives 0.1270 ± 0.0040, the value of §9, and the per-bin values of §9.
+
+| range | slope error, per bin | effective coupling, 4 bins | minus nominal | criterion 2 |
+|---|---|---|---|---|
+| N 0.048–0.380 | 2.6 / 2.0 / 3.2 / 4.4% | 0.1270 ± 0.0040 (3.2%) | – | holds |
+| U331 0.048–0.331 | 2.4 / 2.1 / 3.1 / 4.9% | 0.1263 ± 0.0039 (3.1%) | −0.0006 ± 0.0009 | holds |
+| U288 0.048–0.288 | 2.1 / 2.4 / 3.5 / 5.0% | 0.1253 ± 0.0040 (3.2%) | −0.0012 ± 0.0021 | fails |
+| U219 0.048–0.219 | 2.3 / 4.6 / 5.8 / 5.8% | 0.1225 ± 0.0056 (4.6%) | −0.0026 ± 0.0049 | fails |
+| U166 0.048–0.166 | 2.9 / 4.0 / 6.0 / 7.1% | 0.1215 ± 0.0067 (5.5%) | −0.0045 ± 0.0055 | fails |
+| L063 0.063–0.380 | 3.4 / 2.5 / 3.0 / 3.1% | 0.1285 ± 0.0043 (3.3%) | +0.0013 ± 0.0015 | holds |
+| L083 0.083–0.380 | 4.7 / 1.9 / 2.9 / 4.5% | 0.1293 ± 0.0044 (3.4%) | +0.0021 ± 0.0026 | holds |
+| L110 0.110–0.380 | 3.9 / 2.5 / 3.9 / 6.7% | 0.1301 ± 0.0051 (3.9%) | +0.0034 ± 0.0048 | fails |
+| B063 0.063–0.288 | 2.8 / 3.1 / 3.4 / 5.0% | 0.1268 ± 0.0046 (3.7%) | +0.0003 ± 0.0024 | holds |
+| B083 0.083–0.288 | 4.5 / 2.3 / 3.2 / 8.0% | 0.1283 ± 0.0044 (3.4%) | +0.0011 ± 0.0032 | fails |
+
+- Three ranges miss the 5% slope limit in the last pT bin only: U288 (5.01%), L110 (6.7%) and B083 (8.0%). U288 misses
+  it by a hair; the criterion was fixed beforehand, so it is still counted as failed. U219 and U166 miss both limits.
+- The coupling error is 3.1–3.9% in all ranges that reach at least 0.288, so "about 3%" holds there. It grows to 4.6% and
+  5.5% when the upper end drops to 0.219 and 0.166.
+- **The coupling does not depend significantly on the range.** The largest shift is −0.0045 ± 0.0055, and every shift is within
+  1σ of zero (shared bootstrap and systematics). It rises steadily as the range moves to larger R_L, from 0.1215 to 0.1301.
+- All ranges prefer a coupling below the default 0.1365. The distance is 2.4σ in the nominal range and 1.2σ in L110.
+
+### A5. Conclusion
+
+- "**Pythia 8 is above the data**, and prefers a smaller shower coupling, about 0.127" survives the range check, with
+  less significance at large R_L.
+- "**Pythia 6 agrees**" holds for the nominal range and for a lower upper end. It fails when the fit starts at
+  R_L ≥ 0.063 and ends at 0.380. It must be quoted together with the range.
+- "Slope to 2–4%, coupling to about 3%": the coupling part holds for upper ends ≥ 0.288. The slope part holds in the
+  first three pT bins there; the last bin has 3.1–8.0%.
+
+Reproduce: `python src/e3c_fit_range.py` (inputs: see [Reproduction](#reproduction)).
 
 ---
 
