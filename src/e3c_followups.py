@@ -30,6 +30,7 @@ import e3c_inputs as I  # noqa: E402
 import unfold_e3c as X  # noqa: E402
 import unfold_e3c_syst as Y  # noqa: E402
 import unfold_mod as U  # noqa: E402
+from halfrise_study import half_rise  # noqa: E402
 from alphas_template import ALPHA0, invert, invert_quadratic, linear_fit, parse_settings  # noqa: E402
 
 CACHE = I.CACHE
@@ -185,6 +186,12 @@ class Unfolded:
         return out
 
 
+def half_rise_rl(t2):
+    """Half-rise R_L of the E2C in the four reported gen jet bins (flat gen histogram ``t2``)."""
+    v = X.gen_view(t2)
+    return np.array([half_rise(v[k], 1.0) for k in range(4)])
+
+
 def quad(rows):
     return np.sqrt(sum(np.square(v) for v in rows.values()))
 
@@ -228,12 +235,15 @@ def unfold(contact=True, cats=None, rank=None, n_iter=None, n_boot=None, D=None,
                      U.choose_iterations(t3, np.array([x[1] for x in b]), X.N_ITER_MAX)[0])
     n = n_iter
 
+    def both(a, b):
+        """Ratio (4, NR) with the E2C half-rise R_L of the pT bin appended as column NR."""
+        return np.column_stack([X.ratio_of(b, a), half_rise_rl(a)])
+
     def unf(v="geant", d=(d2, d3), prior=(None, None), nn=n, groups=None):
-        a, b = X.Pair(S, v, groups).unfold(d[0], d[1], nn, prior2=prior[0], prior3=prior[1])
-        return X.ratio_of(b, a)
+        return both(*X.Pair(S, v, groups).unfold(d[0], d[1], nn, prior2=prior[0], prior3=prior[1]))
 
     ratio = unf()
-    boot = np.array([X.ratio_of(*nom.unfold(p, q, n)[::-1]) for p, q in zip(db2, db3)])
+    boot = np.array([both(*nom.unfold(p, q, n)) for p, q in zip(db2, db3)])
     T = (S["e2_geant_T"].sum(0), S["e3_geant_T"].sum(0))
     sh = {"tracking efficiency (3%)": [unf("trk", prior=T) - ratio],
           "dense-core tracking (3%, dR < 0.01)": [unf("dense", prior=T) - ratio],
@@ -252,19 +262,30 @@ def unfold(contact=True, cats=None, rank=None, n_iter=None, n_boot=None, D=None,
     lost = np.zeros_like(ratio)
     with np.errstate(divide="ignore", invalid="ignore"):
         ra, rb = Tb["e3"][0, 2] / Tb["e2"][0, 2], Tb["e3"][1, 2] / Tb["e2"][1, 2]
-        lost[0] = np.nan_to_num(share * (ra / rb - 1)) * ratio[0]
+        lost[0, :NR] = np.nan_to_num(share * (ra / rb - 1)) * ratio[0, :NR]
+        # half-rise: the first bin's E2C shape distorted by the same proxy as in unfold_e3c_syst.py
+        ea, eb = (Tb["e2"][i, 2] / Tb["e2"][i, 2].sum() for i in (0, 1))
+        t0 = S["e2_geant_T"].sum(0).reshape(U.N_GEN_JET, NR)
+        t1 = t0.copy()
+        t1[1] = t0[1] * (1 + np.nan_to_num(share * (ea / eb - 1)))
+        lost[0, NR] = (half_rise_rl(t1)[0] / half_rise_rl(t0)[0] - 1) * ratio[0, NR]
     sh["jets lost below 375 GeV (bin 1)"] = [lost]
     resp = np.array([unf(groups=rng.choice(U.N_GROUPS, size=U.N_GROUPS)) for _ in range(X.N_BOOT_RESP)])
-    truth = {v: X.ratio_of(S[f"e3_{v}_T"].sum(0), S[f"e2_{v}_T"].sum(0))
+    truth = {v: both(S[f"e2_{v}_T"].sum(0), S[f"e3_{v}_T"].sum(0))
              for v in ("geant", "p8m", "p8cr")}
     extra = {"reco": X.ratio_of(d3, d2, X.reco_view), "bbb": X.ratio_of(d3, d2, X.reco_view)
-             * truth["geant"] / X.ratio_of(S["e3_geant_R"].sum(0), S["e2_geant_R"].sum(0), X.reco_view),
+             * truth["geant"][:, :NR] / X.ratio_of(S["e3_geant_R"].sum(0), S["e2_geant_R"].sum(0), X.reco_view),
              "resp_p8m": np.array([unf("p8m", prior=p6, groups=rng.choice(U.N_GROUPS, size=U.N_GROUPS))
                                    for _ in range(30)]),
              "resp_p8cr": np.array([unf("p8cr", prior=p6, groups=rng.choice(U.N_GROUPS, size=U.N_GROUPS))
                                     for _ in range(30)])}
-    out = Unfolded(ratio, boot, resp, {k: np.array(v) for k, v in sh.items()}, truth,
-                   np.nanstd(boot, 0, ddof=1) if sig is None else sig, n, extra)
+    hr = {"hr": ratio[:, NR], "hr_boot": boot[..., NR], "hr_resp": resp[..., NR],
+          **{f"hr_shift__{k}": np.array(v)[..., NR] for k, v in sh.items()}}
+    extra = {k: v[..., :NR] for k, v in extra.items()}
+    out = Unfolded(ratio[:, :NR], boot[..., :NR], resp[..., :NR],
+                   {k: np.array(v)[..., :NR] for k, v in sh.items()},
+                   {k: v[:, :NR] for k, v in truth.items()},
+                   np.nanstd(boot[..., :NR], 0, ddof=1) if sig is None else sig, n, {**extra, **hr})
     out.save(path)
     return out
 

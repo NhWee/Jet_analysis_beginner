@@ -109,6 +109,109 @@ def generator(sig):
     return out
 
 
+CATS = {"|eta| 0-0.5 vs 1.5-1.9": ((0,), (3,)), "|eta| 0-0.5 vs 1.0-1.9": ((0,), (2, 3)),
+        "|eta| 0-1.0 vs 1.0-1.9": ((0, 1), (2, 3))}
+# sources whose size could differ between the |eta| groups: "independent" applies them to one group only
+ETA_DEPENDENT = ("tracking efficiency (3%)", "dense-core tracking (3%, dR < 0.01)",
+                 "jet pT resolution (+10%)", "jet energy scale (±3%)")
+
+
+def difference_rows(sa, sb, independent):
+    """Systematic rows of A - B from per-source alternatives ``{source: (n_alt, 4)}``.
+
+    Coherent: the same variation acts on both groups. ``independent``: the ``ETA_DEPENDENT`` sources
+    act on A and B separately (quadrature of the two), nothing cancels.
+    """
+    def largest(q):
+        return q[np.argmax(np.abs(q), axis=0), np.arange(q.shape[1])]
+    out = {}
+    for k in sa:
+        if independent and k in ETA_DEPENDENT:
+            out[k] = np.hypot(largest(sa[k]), largest(sb[k]))
+        else:
+            out[k] = largest(sa[k] - sb[k])
+    return out
+
+
+def data_groups(D=None):
+    """Unfold every |eta| group with its own response; the event weights are shared."""
+    inc = F.unfold(True)
+    out = {}
+    for cats in sorted({c for v in CATS.values() for c in v} | {(1,), (2,)}):
+        p = F.CACHE / f"unfolded_contact_eta{''.join(map(str, cats))}.npz"
+        if D is None and not p.exists():
+            D = F.load_data(True)
+        out[cats] = F.unfold(True, cats, n_iter=inc.n_iter, D=D, sig=inc.sig)
+    return inc, out
+
+
+def compare_data(ua, ub, W, mpt, independent):
+    """{observable: (difference, stat, rows, total)} of two unfolded groups."""
+    obs = {"slope": [(u.value(W), u.replicas(W), F.apply(W, u.resp),
+                      {k: F.apply(W, a) for k, a in u.shifts.items()}) for u in (ua, ub)],
+           "half_rise": [(m * u.extra["hr"], m * u.extra["hr_boot"], m * u.extra["hr_resp"],
+                          {k: m * u.extra[f"hr_shift__{k}"] for k in u.shifts})
+                         for u, m in zip((ua, ub), mpt)]}
+    out = {}
+    for o, (a, b) in obs.items():
+        rows = difference_rows(a[3], b[3], independent)
+        rows[F.RESPONSE_STAT] = np.hypot(*(np.nanstd(x[2], 0, ddof=1) for x in (a, b)))
+        stat = np.nanstd(a[1] - b[1], 0, ddof=1)
+        out[o] = {"A": a[0], "B": b[0], "a": a[0] - b[0], "stat": stat, "rows": rows, "syst": F.quad(rows),
+                  "total": np.hypot(stat, F.quad(rows)), "template": np.zeros(4),
+                  "template_model": np.zeros(4)}
+    return out
+
+
+def data_stage(gen):
+    inc, un = data_groups()
+    W = F.slope_matrix(inc.sig, *X.FIT_RANGE)
+    mean_pt = {}
+    for c in un:
+        s = add(*(F.sim_gen_sum(f"all_eta{i}") for i in c))
+        mean_pt[c] = (s["WPT"] / s["W"])[0]
+    out = {"groups": {str(c): {"slope": u.value(W), "stat": np.nanstd(u.replicas(W), 0, ddof=1),
+                               "syst": F.quad(u.rows(W)), "half_rise": mean_pt[c] * u.extra["hr"],
+                               "half_rise_stat": mean_pt[c] * np.nanstd(u.extra["hr_boot"], 0, ddof=1),
+                               "mean_pt": mean_pt[c]} for c, u in un.items()}, "differences": {}}
+    for n, (a, b) in CATS.items():
+        r = {}
+        for lab, ind in (("coherent", False), ("independent", True)):
+            r[lab] = compare_data(un[a], un[b], W, (mean_pt[a], mean_pt[b]), ind)
+        r["combined"] = {}
+        for o in ("slope", "half_rise"):
+            for lab in ("coherent", "independent"):
+                d = r[lab][o]
+                w = 1 / d["total"] ** 2
+                cd = F.combine(d, weights=w)
+                c = {"data": cd["a"], "stat": cd["stat"], "total": cd["total"], "weights": cd["weights"]}
+                for g in ("Pythia 6", "Pythia 8"):
+                    for k in ("diff", "composition", "quark_fixed", "gluon_fixed"):
+                        v, e = gen[g][n][o][k]
+                        c[f"{g} {k}"] = (float(cd["weights"] @ v), float(np.sqrt(np.sum((cd["weights"] * e) ** 2))))
+                r["combined"][f"{o}, {lab}"] = c
+        out["differences"][n] = r
+    return out
+
+
+def report_data(out):
+    def f(v, n=4):
+        return " ".join(f"{x:+.{n}f}" for x in v)
+    for c, g in out["groups"].items():
+        print(f"|eta| bins {c}: slope {f(g['slope'])} ± {f(g['stat'])} ± {f(g['syst'])}; half-rise "
+              f"{f(g['half_rise'], 3)} ± {f(g['half_rise_stat'], 3)}; <pT> {f(g['mean_pt'], 0)}")
+    for n, r in out["differences"].items():
+        for o, nd in (("slope", 4), ("half_rise", 3)):
+            for lab in ("coherent", "independent"):
+                d, c = r[lab][o], r["combined"][f"{o}, {lab}"]
+                print(f"[{n}] {o} ({lab}): {f(d['a'], nd)} ± stat {f(d['stat'], nd)} ± syst "
+                      f"{f(d['syst'], nd)}; combined {c['data']:+.{nd}f} ± {c['total']:.{nd}f} "
+                      f"({c['data'] / c['total']:+.1f} sigma) | " + ", ".join(
+                          f"{k} {v[0]:+.{nd}f}±{v[1]:.{nd}f}" for k, v in c.items() if k.startswith("Pythia")))
+        for k, v in r["coherent"]["slope"]["rows"].items():
+            print(f"      {k:38s} {f(v)}")
+
+
 def report_generator(out):
     def f(v, n=4):
         return " ".join(f"{a:+.{n}f}±{e:.{n}f}" for a, e in zip(*v))
@@ -131,13 +234,15 @@ def main() -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--stage", choices=("generator", "data"), default="generator")
     args = ap.parse_args()
+    # fit weights: bootstrap errors of the unfolded inclusive data
+    out = generator(F.unfold(True).sig)
     if args.stage == "generator":
-        # fit weights: bootstrap errors of the unfolded inclusive data
-        p = F.CACHE / "unfolded_contact_eta0123.npz"
-        sig = F.Unfolded.load(p).sig if p.exists() else np.ones((4, F.NR))
-        out = generator(sig)
         report_generator(out)
         X._dump(out, "e3c_qg_split_generator.json")
+    else:
+        res = data_stage(out)
+        report_data(res)
+        X._dump(res, "e3c_qg_split_data.json")
     return 0
 
 

@@ -113,3 +113,29 @@ def test_verdict_rules():
 
 def test_eta_bin():
     assert I.eta_bin(np.array([0.0, -0.49, 0.5, -1.2, 1.5, 1.9])).tolist() == [0, 0, 1, 2, 3, 3]
+
+
+def test_mix_of_quark_and_gluon_sums():
+    import e3c_qg_split as Q
+    # one replica, one pT bin, one R_L bin: quarks 2 jets with sums 4 and 6, gluons 5 jets with 20, 50
+    q = {"S2": np.array([[[4.0]]]), "S3": np.array([[[6.0]]]), "W": np.array([[2.0]])}
+    g = {"S2": np.array([[[20.0]]]), "S3": np.array([[[50.0]]]), "W": np.array([[5.0]])}
+    m = Q.mix(q, g, np.array([[0.75]]))
+    assert m["S2"][0, 0, 0] == pytest.approx(0.75 * 2 + 0.25 * 4)
+    assert m["S3"][0, 0, 0] == pytest.approx(0.75 * 3 + 0.25 * 10)
+    # with the sample's own fraction 2/7 the mixture is the plain sum (up to the total weight)
+    m = Q.mix(q, g, np.array([[2 / 7]]))
+    assert m["S3"][0, 0, 0] / m["S2"][0, 0, 0] == pytest.approx(56 / 24)
+
+
+def test_difference_rows_coherent_and_independent():
+    import e3c_qg_split as Q
+    trk = "tracking efficiency (3%)"
+    a = {trk: np.array([[0.03]]), "model": np.array([[0.1], [-0.2]])}
+    b = {trk: np.array([[0.02]]), "model": np.array([[0.1], [0.1]])}
+    r = Q.difference_rows(a, b, independent=False)
+    assert r[trk][0] == pytest.approx(0.01)
+    assert r["model"][0] == pytest.approx(-0.3)        # alternatives stay paired: 0 and -0.3
+    r = Q.difference_rows(a, b, independent=True)
+    assert r[trk][0] == pytest.approx(np.hypot(0.03, 0.02))
+    assert r["model"][0] == pytest.approx(-0.3)
