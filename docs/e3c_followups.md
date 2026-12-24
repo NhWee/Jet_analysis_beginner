@@ -57,3 +57,32 @@ the effective coupling. The nominal range stays the nominal one whatever the res
    - *fails* if Pythia 6 is off by more than 2σ in a bin, or Pythia 8 is not above the data in a bin.
 2. "Slope to 2–4%, coupling to about 3%": *holds* if the slope error is ≤ 5% in every bin and the
    combined coupling error is ≤ 4%.
+
+---
+
+## B. Value against slope
+
+### B1. Criterion, fixed before the errors of the value were computed (2026-12-24)
+
+- a_value is the coupling for which the Pythia 8 templates reproduce the mean ratio over R_L 0.05–0.4,
+  a_slope the one for the slope (§9 of [e3c_feasibility.md](e3c_feasibility.md)). Both get statistical, systematic, and
+  template errors.
+- Their difference is formed inside every data replica, systematic shift, response sample and template
+  replica, so its error contains all correlations.
+- **Significant** means |a_value − a_slope| ≥ 2σ for the four pT bins combined. Below that, the
+  mismatch counts as not established and the candidate causes are listed only briefly.
+
+---
+
+## C. Quark/gluon composition in the data
+
+### C1. Groups and criterion, fixed before unfolding any group (2026-12-24)
+
+- Known at this point: generator-level quark fractions from 3 Pythia 8 runs. They rise by about
+  0.3 from |η| < 0.5 to 1.5–1.9, and do not differ between the leading and the second jet.
+- **Main comparison: |η| < 0.5 against 1.0–1.9.** Cross-checks: 0–0.5 against 1.5–1.9, 0–1.0 against 1.0–1.9.
+- **Detectable** means that the expected composition effect is ≥ 3 times the expected error (data statistics ⊕
+  non-cancelling systematics) for the four pT bins combined. Otherwise part C stops there.
+- Each |η| group gets its own response, because the tracking efficiency depends on |η|.
+- A composition effect is claimed only if the difference has the predicted sign and size, and if the
+  flavour-fixed differences between the groups in both generators are small compared with it.
