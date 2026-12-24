@@ -178,6 +178,9 @@ Reproduce: `python src/e3c_fit_range.py` (inputs: see [Reproduction](#reproducti
   - The slope without contact terms gives 0.1317 ± 0.0056. That is closer to a_value, but also within 1σ of 0.1270.
 - **Quark/gluon fraction: not a cause.** Changing it by 0.05 moves a_value by 0.004–0.005 and a_slope by 0.003–0.004, in the same
   direction. Removing the difference would need a change by −0.45 or more in every pT bin, which is not plausible.
+- **Normalisation to the jet pT instead of Σ pT: no answer possible.** The central values then agree (a_value 0.1285 / 0.1279 / 0.1274 /
+  0.1258, a_slope 0.1268 / 0.1248 / 0.1278 / 0.1284). But the 3% jet energy scale enters the value directly, and a_value has an
+  error of ±0.023–0.030, about four times the mismatch. The data are corrected bin by bin here, with the main errors only.
 - **Fit range: not a cause** (B2).
 - **Hadronisation: not tested further**, because the mismatch is not established. The contact terms measure how the energy is shared
   between hadrons, so hadronisation remains a plausible hypothesis.
