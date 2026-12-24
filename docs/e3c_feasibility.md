@@ -39,6 +39,15 @@ perturbative region R_L = 0.05–0.4)
 - **Data:** the detector-level ratio is 2.1–2.6% below Pythia 6 SIM-reco in 0.05–0.4. Bin-by-bin
   correction is enough for the ratio values. The slope needs the correction (11–25%), whose own
   model dependence is ≤ 3%.
+- **All 18 data files (§6c, 1.69 M jets):** unfolded slope 0.1962 ± 0.0004 ± 0.0052 / 0.1877 ±
+  0.0005 ± 0.0037 / 0.1749 ± 0.0013 ± 0.0054 / 0.1581 ± 0.0026 ± 0.0064.
+  - **The 2.5σ excess over Pythia 6 at 700–1000 GeV of the 3-file result is gone (1.1σ).** Files 0–2
+    differ from files 3–17 there by 2.9σ, with no run-period cause (hypothesis: a fluctuation).
+  - Pythia 8 is 1.4–2.6σ above the data in every bin.
+- **α_s sensitivity, Pythia 8 templates (§9):** d ln slope / d ln (final-state shower α_s) = 0.82–0.84.
+  - The data prefer `TimeShower:alphaSvalue` = 0.1270 ± 0.0040 (3.2%; 2.6–5.7% per bin), 7% below the
+    default 0.1365.
+  - **This is a Pythia 8 tune parameter, not α_s(m_Z).**
 
 ---
 
@@ -396,7 +405,8 @@ binning (+0.023 … +0.042). It is about 15–25% smaller at high pT.
 ## 6. Data
 
 The 3 data files of the earlier pages (284059 jets), reco charged PFCs after CHS, pT > 1 GeV,
-binned in corrected jet pT. Compared with Pythia 6 SIM-reco (GEANT4).
+binned in corrected jet pT. Compared with Pythia 6 SIM-reco (GEANT4). **All 18 files: §6c**, which
+supersedes the 700–1000 GeV statements of §6–§6b.
 
 **data / SIM-reco − 1, region means:**
 
@@ -624,6 +634,120 @@ response-model term takes the larger variant per bin, which is conservative.
   uncertainties of 2.4–5.4% leave room for that, but the response model has to come down for a
   precise extraction (§7).
 
+### 6c. All 18 data files (2026-12-24)
+
+§6–§6b used 3 of the 18 data files. Here the same analysis runs on all 18:
+`CMS_Jet300_pT375-infGeV_{0..17}_compressed.h5`, md5-checked, 1.9 GB.
+- 1,690,984 jets after the selection, 5.95 times the 3-file sample (284,059).
+- Per bin: 1,117,526 / 413,090 / 130,012 / 28,652 jets.
+- Nothing else changed: same SIM files, responses, Pythia 8 runs (regenerated with the same seeds),
+  fit range and fit procedure.
+
+**The 3-file numbers are reproduced first.**
+- `e3c_feasibility.py --data-files 3 --bootstrap jet` gives the tables of §3 and §6 bit for bit
+  (data slope 0.2187 / 0.2067 / 0.2004 / 0.2062, Pythia 8 0.2091 / 0.1963 / 0.1847 / 0.1691).
+  - The regenerated Pythia 8 runs are identical to the earlier ones.
+  - The rebuilt detector model gives the documented calibration: 0.666 / 0.667 and 2.081 / 2.081.
+- `unfold_e3c.py` and `unfold_e3c_syst.py` with `--data-files 3` give the slopes, errors, closure
+  tests and systematic rows of §6a–§6b exactly (0.1976 ± 0.0009 ± 0.0054 … 0.1745 ± 0.0052 ± 0.0077).
+
+**Detector level, 18 files** (event bootstrap; data / SIM-reco − 1, region means):
+
+| | R_L < 0.01 | 0.01–0.05 | 0.05–0.4 |
+|---|---|---|---|
+| E3C/E2C | −2.3 / −2.1 / −2.5 / −2.6% (± 0.3–0.6) | +0.0 / −0.7 / −1.1 / −1.9% (± 0.1–0.2) | −2.1 / −2.2 / −2.3 / −2.3% (± 0.0–0.1) |
+| E2C shape | −1.0 / −0.9 / −2.9 / −2.3% (± 0.7–1.9) | −5.9 / −6.6 / −6.5 / −7.0% (± 0.1–0.4) | +3.6 / +4.7 / +5.3 / +6.6% (± 0.1–0.4) |
+
+| slope 0.05–0.4, detector level | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| data, 18 files | 0.2168 ± 0.0004 | 0.2106 ± 0.0005 | 0.2006 ± 0.0010 | **0.1918 ± 0.0021** |
+| data, 3 files (§6, event bootstrap) | 0.2180 ± 0.0008 | 0.2079 ± 0.0013 | 0.2014 ± 0.0022 | 0.2066 ± 0.0056 |
+| Pythia 6 SIM-reco | 0.2161 ± 0.0006 | 0.2059 ± 0.0007 | 0.1976 ± 0.0008 | 0.1866 ± 0.0010 |
+
+- The uniform −2.1 to −2.3% offset of the ratio in 0.05–0.4 is unchanged.
+- **The data slope now falls in the last bin, like SIM-reco.** The 3-file excess over SIM-reco at
+  700–1000 GeV (+0.020, 3.7σ statistical) becomes +0.005 ± 0.002 (2.2σ, statistical only).
+
+**2D unfolded, 18 files** (GEANT4 response; stopping rule n = 3 for E2C and E3C, against n = 2 with 3 files):
+
+| | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| **slope, data unfolded** | **0.1962 ± 0.0004 ± 0.0052** | **0.1877 ± 0.0005 ± 0.0037** | **0.1749 ± 0.0013 ± 0.0054** | **0.1581 ± 0.0026 ± 0.0064** |
+| relative uncertainty | 2.7% | 2.0% | 3.2% | 4.4% |
+| 3 files (§6b) | 0.1976 ± 0.0009 ± 0.0054 | 0.1857 ± 0.0015 ± 0.0043 | 0.1723 ± 0.0024 ± 0.0053 | 0.1745 ± 0.0052 ± 0.0077 |
+| data − Pythia 6 (σ, stat ⊕ syst) | +0.0010 (+0.2) | +0.0047 (+1.3) | +0.0062 (+1.1) | **+0.0078 (+1.1)** |
+| data − Pythia 8 (σ) | −0.0135 (−2.6) | −0.0087 (−2.3) | −0.0097 (−1.8) | −0.0099 (−1.4) |
+| data − Pythia 8 CR off (σ) | −0.0131 (−2.5) | −0.0072 (−1.9) | −0.0098 (−1.8) | −0.0216 (−3.1) |
+| bin-by-bin, same response | 0.1959 | 0.1870 | 0.1743 | 0.1575 |
+
+- Ratio values at 0.05–0.4 are 1.305 / 1.318 / 1.332 / 1.352 (± 0.0003–0.0018).
+- Slope against iterations: n = 2 → 3 moves it by ≤ 0.0004. The iteration systematic is now ≤ 0.0002 (it was
+  0.0021 at 700–1000 GeV with 3 files, a statistical effect).
+- Slope fall, 700–1000 / 375–450: data **0.805 ± 0.013 ± 0.050**. Pythia 6 gives 0.770, Pythia 8
+  0.801, CR off 0.859 (3 files: 0.883 ± 0.027 ± 0.051).
+
+**Systematic rows, 18 files** (slope; the response is the same, so only the data-dependent rows can change):
+
+| source | 18 files | 3 files |
+|---|---|---|
+| tracking efficiency (3%) | −0.0003 / −0.0006 / −0.0007 / −0.0009 | −0.0004 / −0.0006 / −0.0007 / −0.0009 |
+| dense-core tracking (3%) | −0.0012 / −0.0014 / −0.0015 / −0.0017 | −0.0012 / −0.0014 / −0.0016 / −0.0017 |
+| jet pT resolution (+10%) | +0.0002 / +0.0006 / +0.0005 / +0.0004 | +0.0002 / +0.0005 / +0.0005 / +0.0004 |
+| **jet energy scale (±3%)** | **−0.0016 / −0.0009 / +0.0012 / +0.0008** | −0.0019 / −0.0022 / +0.0002 / −0.0048 |
+| prior (Pythia 6 → 8 R_L shape) | +0.0001 / −0.0007 / +0.0008 / −0.0005 | +0.0002 / −0.0012 / +0.0015 / −0.0002 |
+| response model (Pythia 8 / CR off) | +0.0047 / +0.0030 / −0.0048 / −0.0059 | +0.0048 / +0.0030 / −0.0047 / −0.0053 |
+| iterations (n → n+1) | −0.0000 / +0.0002 / −0.0001 / −0.0000 | +0.0001 / +0.0001 / −0.0002 / +0.0021 |
+| jets lost below 375 GeV | +0.0006 / – / – / – | +0.0006 / – / – / – |
+| response statistics | 0.0007 / 0.0007 / 0.0007 / 0.0009 | 0.0005 / 0.0005 / 0.0007 / 0.0008 |
+| **total** | **0.0052 / 0.0037 / 0.0054 / 0.0064** | 0.0054 / 0.0043 / 0.0053 / 0.0077 |
+
+- The JES shift at 700–1000 GeV was −0.0048 with 3 files and is +0.0008 now.
+  - The JES row is the difference of two unfoldings of the same data with the jet pT shifted by
+    ±3%, which moves jets across the bin edges. With 3 files only a few hundred jets cross per
+    edge in that bin. The 3-file row was probably partly statistical; this was not tested
+    separately.
+  - The response-model term is unchanged and now dominates every bin (0.003–0.006).
+- Response statistics: 0.0007–0.0009, larger than with 3 files because n = 3. More SIM files at high pT
+  would reduce a term that is already 3–7 times smaller than the response-model term. They were not
+  added.
+
+**Are the 3-file and 18-file results consistent?** (`src/e3c_data_subsets.py`)
+- Files 0–2 (A) are a subset of the 18 (F). The difference F − A is therefore judged with a bootstrap
+  that every subset shares: one Poisson weight per event, the same in A and in F.
+- Files 3–17 (B) are independent of A. All three samples are unfolded with the same response, n = 3,
+  and the fit weights of F.
+
+| unfolded slope | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| A, files 0–2 | 0.1970 ± 0.0010 | 0.1854 ± 0.0018 | 0.1722 ± 0.0032 | 0.1768 ± 0.0068 |
+| B, files 3–17 | 0.1961 ± 0.0004 | 0.1882 ± 0.0006 | 0.1755 ± 0.0014 | 0.1543 ± 0.0030 |
+| F − A (paired error) | −0.0007 ± 0.0009 | +0.0024 ± 0.0017 | +0.0027 ± 0.0028 | **−0.0187 ± 0.0064 (−2.9σ)** |
+| A − B (independent) | +0.0009 ± 0.0010 | −0.0029 ± 0.0020 | −0.0032 ± 0.0034 | **+0.0225 ± 0.0077 (+2.9σ)** |
+
+- χ² of A − B over the four bins (bootstrap covariance): 11.0 for 4 degrees of freedom, p ≈ 0.03. The detector-level slopes
+  show the same (+0.019 ± 0.007 at 700–1000 GeV).
+- **Each of the 18 files alone, detector level, 700–1000 GeV:**
+  - Files 0, 1 and 2 are 1.8σ, 1.5σ and 1.7σ above the 18-file mean.
+  - The χ² of all 18 files around their mean is 20.3 / 17 (p ≈ 0.26). In the other bins it is
+    23.3, 18.3 and 24.6 for 17 degrees of freedom.
+- Files 0–2 do not come from a special data-taking period. Every file spans the full 2011A run range
+  (runs 163270–173692, 141–163 runs per file); the files follow the source AOD file index.
+- **Interpretation (hypothesis, not established): a statistical fluctuation of the first three files.**
+  - Three files with 1.5–1.8σ each in one bin give 2.9σ together.
+  - No detector or run-dependent cause is visible in the file-by-file test.
+  - The files were chosen before looking (the first three), so this is not a look-elsewhere selection.
+  - p ≈ 0.03 is unlikely but not rare.
+
+**What this shows**
+- **The 700–1000 GeV excess over Pythia 6 does not survive.** It falls from +0.0237 (2.5σ) to +0.0078
+  (1.1σ). Pythia 6 now describes all four bins within 1.3σ.
+- **The slope fall is now like the generators'.** Data 0.805 ± 0.051 against 0.770–0.859. The "smaller fall in data" of §6b
+  came from the same three files.
+- **Pythia 8 (Monash) is above the data in every bin**, by 0.009–0.014 (1.4–2.6σ). §9 turns this into
+  an effective shower coupling.
+- **Statistics are no longer a limitation.** The statistical error is 0.2–1.6% of the slope, the
+  systematic 2.0–4.0%. The response model is 66–85% of the systematic variance in every bin.
+
 ## 7. Verdict and what α_s needs
 
 **Verdict, region by region** (charged pT > 1 GeV, Σ pT normaliser):
@@ -638,7 +762,9 @@ response-model term takes the larger variant per bin, which is conservative.
 | **response-model term, 0.05–0.4 (values)** | 2.7–4.9% | **≤ 0.3%** (consistent with 0) |
 | **response-model term, slope** | – | **0.7–3.1% of the slope** (bin-by-bin); **1.6–3.0%** (2D unfolded data, §6a) |
 | slope closure, foreign response (2D unfolding) | – | 0.7–3.6% of the slope |
-| **all systematics, unfolded data (§6b)** | 1.9–2.5% (values, 0.05–0.4) | **0.2–0.3% (values); 2.4–3.4% of the slope, 5.4% at 700–1000 GeV** |
+| all systematics, unfolded data, 3 files (§6b) | 1.9–2.5% (values, 0.05–0.4) | 0.2–0.3% (values); 2.4–3.4% of the slope, 5.4% at 700–1000 GeV |
+| **all uncertainties, unfolded data, 18 files (§6c)** | 1.9–2.5% (values, 0.05–0.4) | **0.25–0.33% (values); 2.0–4.4% of the slope** |
+| **equivalent shower coupling, Pythia 8 templates (§9)** | – | **2.4–5.4% per bin, 3.1% combined (data only)** |
 | hadronisation, 0.05–0.4 (values) | 20–23% | 1–2% |
 | hadronisation, slope | – | up to 15% per bin (± 5%) |
 
@@ -685,8 +811,8 @@ model's own error is assumed.
 - 2011-specific JES/JER values. ±3% and +10% are round numbers taken over from the E2C.
 - More Pythia 8 statistics, and Herwig/Sherpa if they can be made available, for the hadronisation
   and response terms.
-- The highest pT bin of the data: unfolded slope 0.1745 ± 0.0052 ± 0.0077 against Pythia 6 0.151
-  (2.5σ with all systematics).
+- ~~The highest pT bin of the data: unfolded slope 0.1745 ± 0.0052 ± 0.0077 against Pythia 6 0.151
+  (2.5σ with all systematics).~~ With all 18 files it is 0.1581 ± 0.0026 ± 0.0064 (1.1σ, §6c).
 
 ## 8. Limitations
 - §4–§6 use bin-by-bin corrections. The response-model term there is the generator dependence of
@@ -705,6 +831,180 @@ model's own error is assumed.
   jet.
 - The fit range 0.05–0.4 was chosen before looking at the results. It was not optimised and
   approaches the jet radius.
+
+## 9. α_s sensitivity without theory: Pythia 8 templates (2026-12-24)
+
+**Question.** How strongly does the slope react to the coupling of a parton shower? Which value of
+that coupling do the data prefer, and how precisely? With no theory prediction, the answer can only
+come from a generator. It says how finely the measurement can separate values of α_s. It is a
+basis for discussing the theory prediction, not an α_s measurement.
+
+> **This is not α_s(m_Z).** The result is the value of one Pythia 8 parameter for which Pythia 8
+> (Monash 2013) reproduces the unfolded slope.
+> - It absorbs the shower's ordering variable, its one-loop running and its scale choice.
+> - The hadronisation tune is held fixed while the coupling changes, so the nonperturbative part of
+>   the slope moves with it.
+> - Pythia's quark/gluon mix enters, and so does the interplay with MPI and initial-state radiation.
+> - Another shower or tune would give a different number.
+> - **Do not compare it with α_s(m_Z) = 0.1229 (+0.0040 −0.0050) of CMS arXiv:2402.13864** (NLO + NNLL,
+>   all particles, 13 TeV, R = 0.4).
+
+**What was varied** (from the Pythia 8.318 files shipped with `pythia8mc`, read on 2026-12-24):
+- `TimeShower:alphaSvalue`, defined in `xmldoc/TimelikeShowers.xml` as "the alpha_strong value at
+  scale M_Z^2" of the timelike (final-state) shower. Default 0.1365, range 0.06–0.25.
+- The default comes from the Monash 2013 e⁺e⁻ tune: `tunes/Monash2013-ee.cmnd`, selected by
+  `Tune:ee = 7`, which `Tune:pp = 14` (the default) uses. That file also fixes `TimeShower:alphaSorder = 1`
+  (one-loop running) and `alphaSuseCMW = false`.
+  - The default was checked at run time: `py.settings.parm("TimeShower:alphaSvalue")` = 0.1365.
+- Held fixed: `SpaceShower:alphaSvalue` 0.1365 (initial-state shower), `MultipartonInteractions:alphaSvalue`
+  0.130, `SigmaProcess:alphaSvalue` 0.130 (`tunes/Monash2013.cmnd`), and everything else in the
+  mod2011 preset.
+
+**Samples** (`pythia_jets.py`, 50k events per run):
+
+| setting | value | runs (seeds) | level |
+|---|---|---|---|
+| × 0.8 | 0.1092 | 8 (600000 + 100 i) | charged hadrons |
+| × 0.9 | 0.12285 | 8 (610000 + 100 i) | charged hadrons |
+| × 1.0 | 0.1365 | 8 (`nominal_s22*`, 220000 + 100 i) | charged hadrons |
+| × 1.1 | 0.15015 | 8 (620000 + 100 i) | charged hadrons |
+| × 1.2 | 0.1638 | 8 (630000 + 100 i) | charged hadrons |
+| × 0.9 / × 1.1 | | 4 + 4 (640000, 650000 + 100 i) | all particles, hadron level |
+| × 0.9 / × 1.1 | | 4 + 4 (660000, 670000 + 100 i) | all particles, `HadronLevel:all = off` |
+
+- 60 runs in total (48 new). Each took 5.5–8 min with 2–3 runs in parallel, at about 2 GB of memory each.
+  - A first attempt ran 3 Pythia runs next to `response_model.py --stage model --workers 2`. One model
+    worker reached 4.2 GB and the container's memory limit (15 GB) killed it.
+  - Rerunning with 2 Pythia runs and 1 model worker worked. The model's per-file caches were kept.
+- ±20% was added to ±10% for leverage and to test linearity.
+
+**Method** (`src/alphas_template.py`)
+- The same observable as the data: charged particles with pT > 1 GeV, Σ pT normaliser, contact terms
+  included, binned in GEN jet pT.
+- **The same slope estimator as the data.** The weighted fit over R_L 0.05–0.4 uses the per-bin
+  weights of the unfolded 18-file data (`unfold_e3c.json`, `data.ratio_stat`). Template and data
+  slopes are then the same function of the ratio.
+  - With their own weights the template slopes move by ≤ 0.002, within their errors.
+- Errors come from an event bootstrap with 40 replicas per run.
+- Per pT bin, a weighted linear fit gives slope(a) = s0 + b (a − 0.1365).
+  - A quadratic term is fitted as a check.
+  - The effective coupling is a_eff = 0.1365 + (s_data − s0) / b.
+- **Uncertainties of a_eff:**
+  - data statistical and systematic (§6c), each divided by |b|;
+  - template statistics, propagated through s0 and b with their covariance;
+  - template model: |a_eff from the quadratic fit − linear|.
+- **Combined value:** the mean of the four bins with fixed weights 1/total².
+  - Its error is √(w C w). C is the data covariance from the systematic rows of §6c, each taken as
+    fully correlated across the bins.
+  - That correlation is evaluated twice, with each row's sign and with the same sign in every bin,
+    and the larger error is quoted. The response-model row changes sign between bins (+, +, −, −),
+    and neither assumption is known to be right.
+  - A first version used a generalised least-squares fit with the signed correlation. It cancelled
+    the response-model term and gave a syst error of 0.0014, too small. It was replaced (see the
+    commit message).
+
+![alpha_s templates](../results/figures/eec_e3c_alphas_template.png)
+
+**Template slopes** (charged, hadron level, data fit weights; ± template statistics):
+
+| TimeShower:alphaSvalue | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| 0.1092 (× 0.8) | 0.1774 ± 0.0020 | 0.1655 ± 0.0024 | 0.1545 ± 0.0024 | 0.1414 ± 0.0035 |
+| 0.12285 (× 0.9) | 0.1922 ± 0.0025 | 0.1831 ± 0.0019 | 0.1691 ± 0.0027 | 0.1500 ± 0.0037 |
+| 0.1365 (default) | 0.2097 ± 0.0022 | 0.1965 ± 0.0025 | 0.1846 ± 0.0029 | 0.1680 ± 0.0037 |
+| 0.15015 (× 1.1) | 0.2260 ± 0.0024 | 0.2135 ± 0.0024 | 0.1982 ± 0.0029 | 0.1782 ± 0.0037 |
+| 0.1638 (× 1.2) | 0.2481 ± 0.0024 | 0.2337 ± 0.0028 | 0.2180 ± 0.0032 | 0.1964 ± 0.0039 |
+| **data, unfolded (§6c)** | **0.1962 ± 0.0052** | **0.1877 ± 0.0037** | **0.1749 ± 0.0056** | **0.1581 ± 0.0069** |
+
+**Sensitivity:**
+
+| | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| d slope / d a | 1.27 ± 0.05 | 1.21 ± 0.06 | 1.13 ± 0.06 | 1.01 ± 0.09 |
+| **d ln slope / d ln a** | **0.82 ± 0.03** | **0.83 ± 0.04** | **0.84 ± 0.05** | **0.82 ± 0.07** |
+| linear fit χ² / ndf | 2.9 / 3 | 2.0 / 3 | 1.1 / 3 | 1.8 / 3 |
+| quadratic coefficient (significance) | 5.0 ± 3.2 (1.6σ) | 2.7 ± 3.6 (0.8σ) | 3.1 ± 4.1 (0.8σ) | 4.4 ± 5.3 (0.8σ) |
+| quark jets, d ln slope / d ln a | 0.97 ± 0.07 | 0.85 ± 0.07 | 0.91 ± 0.08 | 0.85 ± 0.10 |
+| gluon jets, d ln slope / d ln a | 0.94 ± 0.03 | 0.98 ± 0.05 | 0.91 ± 0.06 | 0.94 ± 0.10 |
+
+- **A 10% change of the coupling moves the slope by 8%**, the same in every pT bin.
+- The dependence is linear over ±20% within the template statistics. The curvature is
+  positive in every bin but nowhere significant.
+- Quark and gluon jets each have a relative sensitivity of 0.85–0.98, above that of the mixture
+  (0.82). The mixture's ratio is a ratio of sums, not a mix of the two slopes, so this is not a contradiction.
+
+**Effective coupling from the data:**
+
+| | 375–450 | 450–550 | 550–700 | 700–1000 | combined |
+|---|---|---|---|---|---|
+| **a_eff** | **0.1251** | **0.1276** | **0.1277** | **0.1278** | **0.1270** |
+| data statistical | 0.0003 | 0.0005 | 0.0011 | 0.0026 | 0.0004 |
+| data systematic | 0.0041 | 0.0031 | 0.0047 | 0.0064 | 0.0039 |
+|   of which response model | 0.0037 | 0.0025 | 0.0042 | 0.0059 | |
+|   of which dense-core tracking / JES | 0.0010 / 0.0012 | 0.0012 / 0.0008 | 0.0013 / 0.0010 | 0.0017 / 0.0008 | |
+| template statistics | 0.0009 | 0.0009 | 0.0011 | 0.0018 | 0.0005 |
+| template model (linear vs quadratic) | 0.0012 | 0.0006 | 0.0009 | 0.0014 | 0.0009 |
+| **total** | **0.0043 (3.5%)** | **0.0033 (2.6%)** | **0.0051 (4.0%)** | **0.0072 (5.7%)** | **0.0040 (3.2%)** |
+| data only (stat ⊕ syst) | 3.3% | 2.4% | 3.8% | 5.4% | 3.1% |
+| relative to the default | −8.4% | −6.5% | −6.4% | −6.4% | −7.0% |
+
+- Combination weights are 0.26 / 0.46 / 0.19 / 0.09.
+- The combined data error is 0.0017 with signed correlations and 0.0039 with same-sign correlations;
+  the larger is quoted.
+- The first three bins alone give 0.1269 ± 0.0038.
+- The spread of the four bins around the mean: χ² 0.26 / 3, with total per-bin errors and
+  correlations ignored. **The four bins prefer the same coupling.** With 3 files the last bin would
+  have been an outlier.
+
+**Is the sensitivity perturbative?** Hadronisation on/off, all particles pT > 1 GeV, ±10%, 4 runs each:
+
+| | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| hadron level, d slope / d a | 1.54 ± 0.16 | 1.17 ± 0.17 | 1.54 ± 0.23 | 0.93 ± 0.28 |
+| parton level (after shower, incl. MPI), d slope / d a | 1.86 ± 0.18 | 1.69 ± 0.17 | 1.23 ± 0.21 | 1.65 ± 0.26 |
+| hadron / parton | 0.83 ± 0.12 | 0.69 ± 0.12 | 1.25 ± 0.28 | 0.56 ± 0.19 |
+| charged subset of the hadron-level runs, d ln slope / d ln a | 0.92 ± 0.11 | 0.74 ± 0.12 | 1.04 ± 0.17 | 0.70 ± 0.23 |
+
+- **The sensitivity exists before hadronisation.** At parton level the slope reacts at least as
+  strongly. Hadron / parton averages 0.76 ± 0.07 (χ² 4.7 / 3 across the bins).
+- About three quarters of the parton-level sensitivity survives hadronisation. The coupling enters
+  mainly through the shower, and hadronisation dilutes it by about a quarter.
+- Caveats:
+  - The parton level keeps MPI partons and has about 12 particles per jet (§3), so it is not a
+    clean perturbative reference.
+  - The hadronisation model is held fixed; a retuned one could absorb part of a coupling change.
+  - The charged subset of the hadron-level runs (0.70–1.04) agrees with the 8-run charged
+    templates (0.82–0.84) within its larger errors.
+
+**What this shows**
+- **The measurement separates the shower coupling at the 2.4–5.4% level per bin, 3.1% combined**
+  (data only, statistical ⊕ systematic). With template statistics and the linear/quadratic difference: 2.6–5.7%, 3.2%.
+- **The limit is the response model**: 0.0025–0.0059 of the 0.0031–0.0064 data systematic. Data
+  statistics give 0.2–2.0% and are not a limitation any more. Template statistics (0.7–1.4%) can be
+  reduced with more runs.
+- **Pythia 8 Monash prefers a final-state coupling about 7% below its default** (0.1270 ± 0.0040 vs
+  0.1365, 2.4σ). That is the §6c statement "Pythia 8 is above the data in every bin", in the
+  language of the shower parameter. Whether this is the coupling or something the coupling stands in for
+  (hadronisation, q/g mix, the shower's scale choice) is not determined here.
+- **The ratio values point elsewhere.** The ratio in 0.05–0.4 also falls with the coupling, from
+  1.339 at × 0.8 to 1.257 at × 1.2 (first bin). The data values (1.305 / 1.318 / 1.332 / 1.352)
+  correspond to about 0.133, not 0.127.
+  - So Pythia 8 does not describe value and slope with one coupling.
+  - CMS uses only the shape (§7, item 5), which is why the slope is used here.
+  - The value includes the contact terms and the normalisation; this was not investigated further.
+- **For the discussion with the professor:** "a slope measured to 2–4% (2.0–4.4% per bin, §6c) corresponds,
+  inside one generator, to about 3% on the shower coupling. A theory prediction would need its own
+  scale, hadronisation and track-function uncertainties at or below that level to use it."
+  - Whether α_s(m_Z) is as sensitive as the shower parameter is a theory question. In Pythia the
+    parameter sets the coupling at m_Z, but the shower evaluates it at its emission pT.
+
+**Limitations**
+- One generator and one tune. No Herwig or Sherpa templates.
+- Only the final-state coupling was varied, not the hadronisation retuned with it (as a real tune
+  would do).
+- Template statistics: 8 runs per point. The hadronisation test has 4 runs and only ±10%.
+- The data systematic correlation between bins is not known. The combined value takes the more
+  conservative of two assumptions.
 
 ## Reproduction
 
@@ -735,6 +1035,25 @@ python src/unfold_e3c.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SI
 python src/unfold_e3c_syst.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 \
     SIM1400:2 SIM1800:2 --p8 data/interim/pythia_jets/nominal_s22*.npz \
     --p8cr data/interim/pythia_jets/croff_s32*.npz --data-files 3 --workers 4   # §6b, about 40 min
+# §6c: all 18 data files (1.9 GB more) and the paired subset test
+python src/download_mod.py CMS:18
+python src/sim_particles.py --data-files 18 --workers 1          # 2 min
+#   then e3c_feasibility.py, unfold_e3c.py and unfold_e3c_syst.py as above with --data-files 18
+#   (without --had/--nohad the generator figure loses its panel (c); the committed one is from the
+#   3-file run with them, and does not depend on the data), and
+python src/e3c_data_subsets.py --files SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 \
+    SIM1400:2 SIM1800:2 --p8 data/interim/pythia_jets/nominal_s22*.npz \
+    --p8cr data/interim/pythia_jets/croff_s32*.npz --workers 3     # after unfold_e3c.py, 5 min
+# §9: alpha_s templates (48 runs of about 6 min), after unfold_e3c(_syst).py --data-files 18
+for spec in "0.1092 600000" "0.12285 610000" "0.15015 620000" "0.1638 630000"; do set -- $spec
+  for i in $(seq 0 7); do s=$(($2 + 100 * i)); python src/pythia_jets.py --n-events 50000 \
+      --seed $s --tag as${1#0.}_s$s --set "TimeShower:alphaSvalue=$1"; done; done
+for spec in "0.12285 640000 had" "0.15015 650000 had" "0.12285 660000 nohad" "0.15015 670000 nohad"; do
+  set -- $spec; x=""; [ $3 = nohad ] && x="HadronLevel:all=off"
+  for i in 0 1 2 3; do s=$(($2 + 100 * i)); python src/pythia_jets.py --n-events 50000 --seed $s \
+      --tag allp_$3_as${1#0.}_s$s --all-particles --set "TimeShower:alphaSvalue=$1" $x; done; done
+python src/alphas_template.py --runs data/interim/pythia_jets/nominal_s22*.npz \
+    data/interim/pythia_jets/as*_s6*.npz data/interim/pythia_jets/allp_*as*_s6*.npz --workers 2
 # §3a: the same with --bootstrap jet, and both with --n-boot 200, then
 python src/e3c_feasibility.py --compare-bootstraps              # 40 replicas
 python src/e3c_feasibility.py --n-boot 200 --compare-bootstraps # 200 replicas
@@ -743,5 +1062,13 @@ python src/e3c_feasibility.py --n-boot 200 --compare-bootstraps # 200 replicas
 - Timings in this container (4 cores): the all-particle Pythia runs take about 4–5 min each,
   the model stage about 40 min. `e3c_feasibility.py` takes a few minutes and caches each input
   file in `data/interim/e3c/`.
-- Outputs: `results/tables/e3c_feasibility.json`, `.npz`, and the two figures.
+- Outputs: `results/tables/e3c_feasibility.json`, `.npz`, and the two figures. §6c:
+  `e3c_data_subsets.json`. §9: `alphas_template.json`, `results/figures/eec_e3c_alphas_template.png`.
+- Disk (all inputs of this page): raw MOD files 7.6 GB (data 1.9, SIM 5.7), `data/interim` 8.5 GB,
+  of which `unfold_e3c/` 4.0 GB, `sim_particles/` 2.4 GB, `response_model/` 1.2 GB, `pythia_jets/`
+  0.7 GB.
+  - Every cache is rebuilt on demand, so `data/interim/<dir>` can be deleted when space is short.
+    Delete `unfold_e3c/` first; rebuilding it takes about 2 h (responses and systematic variations, 2 workers).
+  - After `sim_particles.py` the raw data files are no longer read by the E3C scripts. `unfold_mod.py`
+    (E2C) still reads them.
 - Bootstrap seeds come from the input file names.
