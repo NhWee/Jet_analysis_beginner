@@ -57,6 +57,39 @@ def pair(u, al, tr, lo=LO, hi=HI, weights=None):
     return out
 
 
+def contact_split(u, un, al, tr, trn, p6, p6n):
+    """Value and slope split into distinct triples and coincident (i, i, j) terms.
+
+    For the whole ratio, the distinct triples and the contact terms: the data with errors, Pythia 6 and
+    8, and the relative sensitivity to the coupling. The value without contact terms cannot be turned
+    into a coupling, because the templates hardly depend on it.
+    """
+    i0 = list(al).index(F.ALPHA0)
+    out = {}
+    for lab, uu, t, t6 in (("all", u, tr, p6), ("distinct triples", un, trn, p6n),
+                           ("contact terms", F.difference(u, un), tr - trn, p6 - p6n)):
+        out[lab] = {}
+        for k, W in (("value", F.value_matrix(LO, HI)), ("slope", F.slope_matrix(u.sig, LO, HI))):
+            C = F.Coupling(W, al, t)
+            q, err = uu.value(W), np.hypot(np.nanstd(uu.replicas(W), 0, ddof=1), F.quad(uu.rows(W)))
+            r = {"data": q, "error": err, "templates": C.q[:, 0], "templates_err": C.err,
+                 "dq_da": C.b, "dq_da_err": C.b_err,
+                 "dlnq_dlna": C.b * F.ALPHA0 / C.q[i0, 0]}
+            for g, x in (("p6", t6), ("p8", t[i0])):
+                v = F.apply(W, x)
+                r[g] = v[0]
+                r[f"pull_{g}"] = (q - v[0]) / np.hypot(err, np.nanstd(v[1:], 0, ddof=1))
+            out[lab][k] = r
+    return out
+
+
+def slope_only(u, al, tr, weights):
+    """Effective coupling from the slope alone (used without contact terms)."""
+    W = F.slope_matrix(u.sig, LO, HI)
+    r = F.coupling_result(u, W, F.Coupling(W, al, tr))
+    return {"slope": r, "slope_comb": F.combine(r, weights=weights)}
+
+
 def joint(u, t, terr, Ws, Wv):
     """Data minus a generator in (value, slope) per pT bin: chi2 for 2 degrees of freedom.
 
@@ -138,7 +171,7 @@ def hadronisation(u):
     out: dict = {}
     had = F.template_groups(("allp_*",), True, True)
     par = F.template_groups(("allp_*",), True, False)
-    for a in had:
+    for a in sorted(set(had) & set(par)):
         h, p = E.ratio(F.gen_sum(had[a], "all")), E.ratio(F.gen_sum(par[a], "all"))
         out[f"hadron - parton, coupling {a}"] = {
             "value": E.val_err(F.apply(Wv, h) - F.apply(Wv, p)),
@@ -167,7 +200,9 @@ def main() -> int:
     w = out["nominal"]["slope_comb"]["weights"]
     un = F.unfold(False)
     aln, trn = F.template_ratios(groups, "all_nc")
-    out["no contact terms"] = pair(un, aln, trn, weights=w)
+    p6, p6n = (E.ratio(F.sim_gen_sum(x)) for x in ("all", "all_nc"))
+    out["contact split"] = contact_split(u, un, al, tr, trn, p6, p6n)
+    out["slope without contact terms"] = slope_only(un, aln, trn, w)
     out["ranges"] = {n: pair(u, al, tr, *R.limits(n), weights=w) for n in R.RANGES if n != "N"}
     out["q/g"] = qg_shift(u, groups)
     out["jet pT normaliser"] = jet_pt_norm(u, groups)
@@ -177,10 +212,10 @@ def main() -> int:
     croff = F.gen_sum(sorted(F.CACHE.glob("gen_croff_s32*.npz")), "all")
     out["joint"] = {}
     for lab, r, uu, ws in (
-            ("Pythia 6", E.ratio(F.sim_gen_sum("all")), u, Ws),
+            ("Pythia 6", p6, u, Ws),
             ("Pythia 8 default", tr[list(al).index(F.ALPHA0)], u, Ws),
             ("Pythia 8 CR off", E.ratio(croff), u, Ws),
-            ("Pythia 6, no contact terms", E.ratio(F.sim_gen_sum("all_nc")), un, Wsn),
+            ("Pythia 6, no contact terms", p6n, un, Wsn),
             ("Pythia 8 default, no contact terms", trn[list(aln).index(F.ALPHA0)], un, Wsn)):
         out["joint"][lab] = joint(uu, r[0], r[1:], ws, Wv)
     X._dump(out, "e3c_value_slope.json")
@@ -209,7 +244,14 @@ def report(out):
     print("  rows of the difference: ")
     for k, v in out["nominal"]["diff"]["rows"].items():
         print(f"     {k:38s} {f(v, 4, '+')}   (value {f(out['nominal']['value']['rows'][k], 4, '+')})")
-    show("no contact terms", out["no contact terms"])
+    for lab, d in out["contact split"].items():
+        for k, r in d.items():
+            print(f"[{lab}] {k}: data {f(r['data'])} ± {f(r['error'])} | P6 {f(r['p6'])} ({f(r['pull_p6'], 1, '+')}) "
+                  f"P8 {f(r['p8'])} ({f(r['pull_p8'], 1, '+')}) | dq/da {f(r['dq_da'], 2, '+')} ± "
+                  f"{f(r['dq_da_err'], 2)}, dlnq/dlna {f(r['dlnq_dlna'], 2, '+')}")
+    r = out["slope without contact terms"]
+    print(f"[no contact terms] a_slope {f(r['slope']['a'])} ± {f(r['slope']['total'])}; combined "
+          f"{r['slope_comb']['a']:.4f} ± {r['slope_comb']['total']:.4f}")
     for n, p in out["ranges"].items():
         show(n, p)
     q = out["q/g"]
@@ -238,24 +280,34 @@ def plot(out):
     fig, axs = plt.subplots(1, 3, figsize=(17, 5))
     x = np.arange(5)
     lab = E.PT_LABELS + ["4 bins"]
-    for ax, key, ttl in ((axs[0], "nominal", "(a) contact terms included"),
-                         (axs[1], "no contact terms", "(b) without the (i, i, j) terms")):
-        p = out[key]
-        for k, col, dx, txt in (("value", "#5b4b9a", -0.1, "from the ratio value"),
-                                ("slope", "#c2571a", 0.1, "from the slope")):
-            a = np.append(p[k]["a"], p[k + "_comb"]["a"])
-            e = np.append(p[k]["total"], p[k + "_comb"]["total"])
-            ax.errorbar(x + dx, a, yerr=e, fmt="o" if k == "slope" else "s", color=col, capsize=3, label=txt)
-        ax.axhline(F.ALPHA0, color="0.4", ls="--", lw=1, label="Pythia 8 default 0.1365")
-        ax.axvline(3.5, color="0.8", lw=0.8)
-        ax.set_xticks(x, lab)
-        ax.set_xlabel("jet pT [GeV]")
-        ax.set_title(ttl, fontsize=12)
-        ax.legend(fontsize=9)
-    axs[0].set_ylabel("TimeShower:alphaSvalue (not α_s(m_Z))")
-    lims = [a.get_ylim() for a in axs[:2]]
-    for a in axs[:2]:
-        a.set_ylim(min(v[0] for v in lims), max(v[1] for v in lims))
+    ax, p = axs[0], out["nominal"]
+    for k, col, dx, txt in (("value", "#5b4b9a", -0.1, "from the ratio value"),
+                            ("slope", "#c2571a", 0.1, "from the slope")):
+        a = np.append(p[k]["a"], p[k + "_comb"]["a"])
+        e = np.append(p[k]["total"], p[k + "_comb"]["total"])
+        ax.errorbar(x + dx, a, yerr=e, fmt="o" if k == "slope" else "s", color=col, capsize=3, label=txt)
+    ax.axhline(F.ALPHA0, color="0.4", ls="--", lw=1, label="Pythia 8 default 0.1365")
+    ax.axvline(3.5, color="0.8", lw=0.8)
+    ax.set_xticks(x, lab)
+    ax.set_xlabel("jet pT [GeV]")
+    ax.set_ylabel("TimeShower:alphaSvalue (not α_s(m_Z))")
+    ax.set_ylim(0.112, None)
+    ax.set_title("(a) effective coupling", fontsize=12)
+    ax.legend(fontsize=9)
+    ax = axs[1]
+    al = np.array(sorted(F.template_groups()))
+    for part, col, mk in (("all", "k", "o"), ("distinct triples", "#1b7f79", "s"), ("contact terms", "#c2571a", "D")):
+        r = out["contact split"][part]["value"]
+        t, e, ref = (np.asarray(r["templates"])[:, 0], np.asarray(r["templates_err"])[:, 0], r["p8"][0])
+        ax.errorbar(al, t / ref, yerr=e / ref, fmt=mk + "-", color=col, ms=5, lw=1.2, label=part)
+        ax.errorbar([0.171 + 0.002 * "osD".index(mk)], [r["data"][0] / ref], yerr=[r["error"][0] / ref],
+                    fmt=mk, color=col, mfc="white", ms=7, capsize=3)
+    ax.axvline(0.168, color="0.8", lw=0.8)
+    ax.text(0.1735, 0.005, "data", transform=ax.get_xaxis_transform(), ha="center", va="bottom", fontsize=10)
+    ax.set_xlabel("TimeShower:alphaSvalue")
+    ax.set_ylabel("mean ratio / Pythia 8 default")
+    ax.set_title("(b) value in 375–450 GeV, by type of triple", fontsize=12)
+    ax.legend(fontsize=9)
     ax = axs[2]
     from matplotlib.patches import Ellipse
     ax.set_title("(c) generator − data, 375–450 GeV (o) … 700–1000 (D)", fontsize=12)

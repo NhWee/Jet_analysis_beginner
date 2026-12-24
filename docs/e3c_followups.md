@@ -120,7 +120,7 @@ only, as in §6c.
   5.5% when the upper end drops to 0.219 and 0.166.
 - **The coupling does not depend significantly on the range.** The largest shift is −0.0045 ± 0.0055, and every shift is within
   1σ of zero (shared bootstrap and systematics). It rises steadily as the range moves to larger R_L, from 0.1215 to 0.1301.
-- All ranges prefer a coupling below the default 0.1365. The distance is 2.4σ in the nominal range and 1.2σ in L110.
+- All ranges prefer a coupling below the default 0.1365. The distance is 2.4σ in the nominal range and 1.3σ in L110.
 
 ### A5. Conclusion
 
@@ -146,6 +146,50 @@ Reproduce: `python src/e3c_fit_range.py` (inputs: see [Reproduction](#reproducti
   replica, so its error contains all correlations.
 - **Significant** means |a_value − a_slope| ≥ 2σ for the four pT bins combined. Below that, the
   mismatch counts as not established and the candidate causes are listed only briefly.
+
+### B2. Result: 1.8σ, not significant by the criterion
+
+| | 375–450 | 450–550 | 550–700 | 700–1000 | 4 bins |
+|---|---|---|---|---|---|
+| a_value | 0.1319 ± 0.0028 | 0.1335 ± 0.0032 | 0.1341 ± 0.0040 | 0.1336 ± 0.0041 | **0.1330 ± 0.0030** |
+| a_slope (§9) | 0.1251 ± 0.0043 | 0.1276 ± 0.0033 | 0.1277 ± 0.0051 | 0.1278 ± 0.0072 | **0.1270 ± 0.0040** |
+| a_value − a_slope | +0.0068 ± 0.0024 | +0.0059 ± 0.0032 | +0.0064 ± 0.0066 | +0.0058 ± 0.0069 | **+0.0062 ± 0.0034** |
+| pull | +2.9 | +1.9 | +1.0 | +0.8 | **+1.8** |
+
+![value and slope](../results/figures/eec_e3c_value_slope.png)
+
+- The errors contain statistics, all systematic rows, template statistics and the linear/quadratic difference. The
+  largest one is the response model.
+- **The mismatch is not established.** Two caveats, both against reading this as "no mismatch":
+  - The first pT bin alone gives 2.9σ, and all four bins have the same sign and size.
+  - The combination uses the more conservative of two bin-to-bin correlations, as §9 does: every systematic with the same sign
+    in all bins (±0.0033). With the signs as found, which change from bin to bin for the response model, the
+    data error is ±0.0014 and the difference would be above 3σ. Which one is right is not known.
+- The size does not depend on the range: +0.0060 to +0.0091 in the ten ranges of part A, 1.1–1.9σ each.
+
+### B3. Candidate causes, briefly
+
+- **Contact terms (i, i, j): the value gets its coupling dependence from them.**
+  - Without them, the mean ratio of the Pythia 8 templates hardly changes with the coupling
+    (d ln value / d ln a = −0.01 / +0.01 / +0.04 / +0.08). The contact part alone has −0.61 to −0.73.
+    a_value is therefore a statement about the contact terms.
+  - In the data the distinct triples are lower than in Pythia 8 by 0.023–0.028 (1.0–1.8σ) and the contact terms are higher
+    by 0.026–0.033 (1.1–2.5σ). The two nearly cancel in the sum. No single coupling does both.
+  - The slope without contact terms gives 0.1317 ± 0.0056. That is closer to a_value, but also within 1σ of 0.1270.
+- **Quark/gluon fraction: not a cause.** Changing it by 0.05 moves a_value by 0.004–0.005 and a_slope by 0.003–0.004, in the same
+  direction. Removing the difference would need a change by −0.45 or more in every pT bin, which is not plausible.
+- **Fit range: not a cause** (B2).
+
+### B4. Pythia 6 in value and slope together
+
+| data − generator, value | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| Pythia 6 | −0.028 (−7.0σ) | −0.030 (−7.4σ) | −0.031 (−6.5σ) | −0.031 (−7.7σ) |
+| Pythia 8 | +0.005 (+1.2σ) | +0.003 (+0.6σ) | +0.005 (+0.9σ) | +0.003 (+0.7σ) |
+
+- **Pythia 6 matches the slope but not the value.** Its ratio is 2.2–2.3% too high in every bin.
+- **Pythia 8 matches the value but not the slope** (−2.4 / −1.9 / −1.6 / −1.3σ, here with the Monte Carlo error included).
+- Neither generator describes both. "Pythia 6 agrees with the data" is a statement about the slope only.
 
 ---
 

@@ -139,3 +139,26 @@ def test_difference_rows_coherent_and_independent():
     r = Q.difference_rows(a, b, independent=True)
     assert r[trk][0] == pytest.approx(np.hypot(0.03, 0.02))
     assert r["model"][0] == pytest.approx(-0.3)
+
+
+def test_a_quad_is_nan_when_the_parabola_never_reaches_the_value():
+    # templates q = 1 + 100 (a - a0)^2 in every pT bin: 1.01 is reached at a0 +- 0.01, 0.9 never
+    al = np.array([0.1092, 0.12285, F.ALPHA0, 0.15015, 0.1638])
+    ratios = np.ones((5, 4, 4, 50)) * (1 + 100 * (al - F.ALPHA0) ** 2)[:, None, None, None]
+    ratios[:, 1:] *= np.array([0.999, 1.0, 1.001])[None, :, None, None]      # replicas give the errors
+    C = F.Coupling(np.ones((4, 50)) / 50, al, ratios)
+    got = C.a_quad(np.array([1.01, 0.9, 1.01, 0.9]))
+    np.testing.assert_allclose(np.abs(got[[0, 2]] - F.ALPHA0), 0.01, rtol=1e-6)
+    assert np.isnan(got[[1, 3]]).all()
+
+
+def test_difference_of_two_unfoldings_keeps_the_shared_variations():
+    def make(c):
+        one = np.ones((4, 50))
+        return F.Unfolded(c * one, c * one * np.array([0.9, 1.1])[:, None, None], one[None] * c,
+                          {"s": c * 0.1 * one[None]}, {"t": c * one}, one, 3, {})
+    d = F.difference(make(3.0), make(1.0))
+    W = np.ones((4, 50)) / 50
+    np.testing.assert_allclose(d.value(W), 2.0)
+    np.testing.assert_allclose(d.replicas(W), [[1.8] * 4, [2.2] * 4])        # (3 - 1) * 0.9, 1.1
+    np.testing.assert_allclose(d.rows(W)["s"], 0.2)

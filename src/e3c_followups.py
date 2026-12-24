@@ -186,6 +186,13 @@ class Unfolded:
         return out
 
 
+def difference(a, b):
+    """a - b of two unfoldings of the same data (same bootstrap weights, shifts and response draws)."""
+    return Unfolded(a.ratio - b.ratio, a.boot - b.boot, a.resp - b.resp,
+                    {k: a.shifts[k] - b.shifts[k] for k in a.shifts},
+                    {k: a.truth[k] - b.truth[k] for k in a.truth}, a.sig, a.n_iter, {})
+
+
 def half_rise_rl(t2):
     """Half-rise R_L of the E2C in the four reported gen jet bins (flat gen histogram ``t2``)."""
     v = X.gen_view(t2)
@@ -348,7 +355,13 @@ class Coupling:
         return np.array([x[0] for x in r]), np.array([x[1] for x in r])
 
     def a_quad(self, q):
-        return np.array([invert_quadratic(q[k], self.quads[k][0]) for k in range(4)])
+        """As a_eff with the quadratic template fit; nan where the parabola never reaches q."""
+        out = np.full(4, np.nan)
+        for k in range(4):
+            c0, c1, c2 = self.quads[k][0]
+            if c1**2 - 4 * c2 * (c0 - q[k]) >= 0:
+                out[k] = invert_quadratic(q[k], self.quads[k][0])
+        return out
 
     def a_replicas(self, q):
         """a_eff for every template bootstrap replica (n_boot, 4): correlated between functionals."""

@@ -87,5 +87,6 @@ runs/
 !results/figures/eec_e3c_alphas_template.png
 # follow-ups, referenced from docs/e3c_followups.md
 !results/figures/eec_e3c_fit_range.png
+!results/figures/eec_e3c_value_slope.png
 # per-seed Pythia 8 charged tables' figures (mod2011_ch1_s*): regenerated inputs of unfold_mod.py, not referenced by docs
 results/figures/eec_pythia_*_mod2011_ch1_s*.png
