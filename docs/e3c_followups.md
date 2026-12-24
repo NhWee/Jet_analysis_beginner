@@ -58,6 +58,47 @@ the effective coupling. The nominal range stays the nominal one whatever the res
 2. "Slope to 2–4%, coupling to about 3%": *holds* if the slope error is ≤ 5% in every bin and the
    combined coupling error is ≤ 4%.
 
+### A2. Starting point reproduced (2026-12-24)
+
+- Detector-model calibration: 0.666 / 0.667 and 2.081 / 2.081 (SIM / model), as documented.
+- `unfold_e3c.py` and `unfold_e3c_syst.py` with 18 files give the slopes, errors, systematic rows and
+  generator differences of §6c exactly, and rewrite the committed figures byte for byte.
+- The responses used here come from a faster implementation (`src/jeteec/fastresp.py`). On one SIM
+  file they agree with the original functions to 1e-14 (relative).
+
+### A3. Result for criterion 1: Pythia 6 against Pythia 8
+
+Pulls (data − generator) / (stat ⊕ syst) for 375–450 / 450–550 / 550–700 / 700–1000 GeV. Data errors
+only, as in §6c.
+
+| range | data slope | data − Pythia 6 (σ) | data − Pythia 8 (σ) | criterion 1 |
+|---|---|---|---|---|
+| **N** 0.048–0.380 | 0.1962 / 0.1877 / 0.1749 / 0.1581 | +0.2 / +1.3 / +1.1 / +1.1 | −2.6 / −2.3 / −1.8 / −1.4 | holds |
+| U331 | 0.1931 / 0.1842 / 0.1729 / 0.1556 | −0.1 / +0.8 / +1.0 / +0.8 | −3.4 / −2.4 / −1.7 / −1.2 | holds |
+| **U288** (CMS analogue) | 0.1904 / 0.1831 / 0.1699 / 0.1541 | −0.5 / +0.4 / +0.4 / +0.6 | −4.0 / −2.2 / −2.0 / −1.4 | holds |
+| U219 | 0.1870 / 0.1814 / 0.1692 / 0.1486 | −0.9 / −0.1 / +0.1 / −0.4 | −4.2 / −1.1 / −0.8 / −1.8 | weakened |
+| U166 | 0.1843 / 0.1808 / 0.1666 / 0.1505 | −1.0 / −0.4 / −0.3 / −0.6 | −3.8 / −1.5 / −0.5 / −1.9 | weakened |
+| L063 0.063–0.380 | 0.2008 / 0.1903 / 0.1771 / 0.1599 | +0.6 / +1.6 / +1.7 / **+2.4** | −1.7 / −1.5 / −2.0 / −1.3 | **fails** |
+| L083 0.083–0.380 | 0.2046 / 0.1937 / 0.1803 / 0.1622 | +0.6 / **+2.9** / **+2.2** / **+2.1** | −0.9 / −2.1 / −2.1 / −1.3 | **fails** |
+| L110 0.110–0.380 | 0.2091 / 0.1967 / 0.1830 / 0.1699 | +1.0 / **+2.5** / +1.8 / **+2.0** | −0.8 / −1.3 / −1.9 / **+0.3** | **fails** |
+| B063 0.063–0.288 | 0.1944 / 0.1845 / 0.1711 / 0.1550 | +0.2 / +0.8 / +0.9 / +1.1 | −2.7 / −1.3 / −2.5 / −0.8 | holds |
+| B083 0.083–0.288 | 0.1965 / 0.1863 / 0.1734 / 0.1555 | +0.2 / +1.7 / +1.4 / +0.9 | −1.3 / −2.0 / −3.1 / −0.8 | holds |
+
+![range scan](../results/figures/eec_e3c_fit_range.png)
+
+(Right panel: preliminary, with 1 of the 8 template runs per varied coupling. Criterion 2 follows when all runs exist.)
+
+- **Lowering the upper end** to the CMS analogue (0.288) keeps the conclusion.
+- **Raising the lower end while keeping 0.380 does not keep it.** Pythia 6 is then too low by more than 2σ in
+  one to three bins. Pythia 8 stays above the data in every bin except the last one of L110.
+- What survives in all ranges but L110 is "Pythia 8 is above the data". "Pythia 6 agrees" depends on the range.
+- **The ratio is not a straight line in ln R_L.** The nominal fit has χ²/ndf = 872/13, 185/13, 45/13 and 34/13
+  (statistical errors only). The slope is an average over the range, not a constant of the data.
+- The data curve upwards more than Pythia 6 in the nominal range: curvature +0.0165 ± 0.0061, +0.0120 ± 0.0070,
+  +0.0104 ± 0.0060, +0.0131 ± 0.0107 against +0.0074, +0.0019, +0.0006, −0.0037. That is 1.4–1.6σ per bin.
+  It goes with the pattern above, but no cause was tested. The upper ranges end near the jet radius, where a boundary
+  effect is possible (hypothesis).
+
 ---
 
 ## B. Value against slope

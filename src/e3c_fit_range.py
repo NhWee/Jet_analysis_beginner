@@ -188,7 +188,6 @@ def plot(out):
         ax.set_xlabel("slope difference", fontsize=11)
         ax.axhline(y[0] - 0.5, color="0.8", lw=0.8)
     axs[0].set_yticks(y, [f"{n}  {out[n]['edges'][0]:.3f}–{out[n]['edges'][1]:.3f}" for n in names])
-    axs[0].legend(fontsize=9, loc="lower left")
     ax = axs[4]
     a = [out[n]["coupling_combined"]["a"] for n in names]
     e = [out[n]["coupling_combined"]["total"] for n in names]
@@ -196,7 +195,9 @@ def plot(out):
     ax.axvline(F.ALPHA0, color="#c2571a", ls="--", lw=1.2, label="Pythia 8 default 0.1365")
     ax.set_title("effective shower coupling, 4 bins", fontsize=12)
     ax.set_xlabel("TimeShower:alphaSvalue (not α_s(m_Z))", fontsize=11)
-    ax.legend(fontsize=9, loc="upper left")
+    h, t = axs[0].get_legend_handles_labels()
+    h2, t2 = ax.get_legend_handles_labels()
+    fig.legend(h + h2, t + t2, fontsize=11, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 0.0))
     ax.axhline(y[0] - 0.5, color="0.8", lw=0.8)
     p = E.REPO / "results" / "figures" / "eec_e3c_fit_range.png"
     fig.savefig(p, dpi=130, bbox_inches="tight")
