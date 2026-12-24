@@ -48,6 +48,8 @@ perturbative region R_L = 0.05–0.4)
   - The data prefer `TimeShower:alphaSvalue` = 0.1270 ± 0.0040 (3.2%; 2.6–5.7% per bin), 7% below the
     default 0.1365.
   - **This is a Pythia 8 tune parameter, not α_s(m_Z).**
+- **Follow-ups ([e3c_followups.md](e3c_followups.md)):** the agreement with Pythia 6 depends on the lower end of the fit range;
+  value and slope couplings differ by 1.8σ; the quark/gluon effect is not yet detectable.
 
 ---
 
@@ -991,7 +993,8 @@ basis for discussing the theory prediction, not an α_s measurement.
   correspond to about 0.133, not 0.127.
   - So Pythia 8 does not describe value and slope with one coupling.
   - CMS uses only the shape (§7, item 5), which is why the slope is used here.
-  - The value includes the contact terms and the normalisation; this was not investigated further.
+  - The value includes the contact terms and the normalisation; see [e3c_followups.md](e3c_followups.md), part B
+    (0.1330 ± 0.0030 from the value; difference 1.8σ).
 - **For the discussion with the professor:** "a slope measured to 2–4% (2.0–4.4% per bin, §6c) corresponds,
   inside one generator, to about 3% on the shower coupling. A theory prediction would need its own
   scale, hadronisation and track-function uncertainties at or below that level to use it."
