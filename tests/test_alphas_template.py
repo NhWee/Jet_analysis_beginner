@@ -60,16 +60,17 @@ def test_invert_by_hand():
     assert e2 == pytest.approx(np.sqrt(g @ np.array([[v0, -1e-5], [-1e-5, vb]]) @ g))
 
 
-def test_gls_common_by_hand():
-    d, e, chi2, ndf = A.gls_common([1, 3], [1, 1], np.eye(2))
-    assert (d, e, chi2, ndf) == (pytest.approx(2), pytest.approx(1 / np.sqrt(2)),
-                                 pytest.approx(2), 1)
-    d, e, chi2, _ = A.gls_common([2, 4], [1, 2], np.eye(2))
-    assert d == pytest.approx(2) and e == pytest.approx(1 / np.sqrt(5)) and chi2 == pytest.approx(0)
-    # a correlated error does not average down: var = (1 + rho) / 2 for two equal measurements
-    rho = 0.6
-    _, e, _, _ = A.gls_common([1, 1], [1, 1], np.array([[1, rho], [rho, 1]]))
-    assert e == pytest.approx(np.sqrt((1 + rho) / 2))
+def test_weighted_combination_by_hand():
+    # errors 1 and 2: weights 4/5 and 1/5; uncorrelated error sqrt(1/(1 + 1/4)) = sqrt(4/5)
+    m, e, w = A.weighted_combination([1.0, 3.0], [1.0, 2.0], np.diag([1.0, 4.0]))
+    np.testing.assert_allclose(w, [0.8, 0.2])
+    assert m == pytest.approx(1.4) and e == pytest.approx(np.sqrt(0.8))
+    # fully correlated error of 1 in both: the mean keeps the full error, it does not average down
+    _, e, _ = A.weighted_combination([1.0, 3.0], [1.0, 1.0], np.ones((2, 2)))
+    assert e == pytest.approx(1.0)
+    # anti-correlated (+1, -1): cancels in the equal-weight mean
+    _, e, _ = A.weighted_combination([1.0, 3.0], [1.0, 1.0], np.array([[1.0, -1], [-1, 1]]))
+    assert e == pytest.approx(0.0, abs=1e-12)
 
 
 def test_data_covariance_correlated_rows():
@@ -79,4 +80,16 @@ def test_data_covariance_correlated_rows():
     C = A.data_covariance(D)
     exp = np.diag([1.0, 4, 9, 16]) + np.outer([1, -1, 0, 2], [1, -1, 0, 2]) + 0.25 * np.eye(4)
     np.testing.assert_allclose(C, exp)
+    # same sign: the jes row enters as |r|
+    C = A.data_covariance(D, signed=False)
+    exp = np.diag([1.0, 4, 9, 16]) + np.outer([1, 1, 0, 2], [1, 1, 0, 2]) + 0.25 * np.eye(4)
+    np.testing.assert_allclose(C, exp)
 
+
+
+def test_invert_quadratic_by_hand():
+    # s = 0.2 + 1.0 d + 10 d^2: at d = -0.01, s = 0.2 - 0.01 + 0.001 = 0.191
+    a = A.invert_quadratic(0.191, [0.2, 1.0, 10.0])
+    assert a == pytest.approx(0.1365 - 0.01)
+    # no curvature: same as the linear inversion
+    assert A.invert_quadratic(0.185, [0.2, 1.5, 0.0]) == pytest.approx(0.1265)

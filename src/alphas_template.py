@@ -35,10 +35,12 @@ Sensitivity and inversion, per jet-pT bin:
   fitted as a linearity check), a0 = 0.1365;
   effective coupling a_eff = a0 + (s_data - s0) / b, with
     data statistical and systematic errors / |b|  and
-    template error sqrt(var s0 + (a_eff - a0)^2 var b + 2 (a_eff - a0) cov) / |b|.
-  A combined value over the four bins uses the data covariance of unfold_e3c_syst.py (each
-  systematic shift taken as fully correlated across the bins, with its sign; statistics and
-  response statistics uncorrelated) and Monte Carlo replicas of the templates.
+    template error sqrt(var s0 + (a_eff - a0)^2 var b + 2 (a_eff - a0) cov) / |b|, and a template
+  model error |a_eff(quadratic fit) - a_eff(linear)|.
+  A combined value is the mean of the per-bin values with fixed weights 1/total^2. Its error is
+  sqrt(w C w) with the data covariance of unfold_e3c_syst.py (each systematic fully correlated
+  across the bins, once with its sign and once with the same sign; the larger is quoted;
+  statistics and response statistics uncorrelated), plus Monte Carlo replicas of the templates.
 
 Usage (runs: docs/e3c_feasibility.md §9; after unfold_e3c.py and unfold_e3c_syst.py):
   python src/alphas_template.py --runs data/interim/pythia_jets/nominal_s22*.npz \
@@ -115,17 +117,27 @@ def invert(s_data, c, cov, x0=ALPHA0):
     return a, float(np.sqrt(g @ np.asarray(cov)[:2, :2] @ g))
 
 
-def gls_common(y, b, cov):
-    """Common shift delta with y_k = b_k delta + noise of covariance ``cov`` (generalised LSQ).
+def invert_quadratic(s_data, c, x0=ALPHA0):
+    """Root of c0 + c1 d + c2 d^2 = s_data closest to x0 (d = a - x0), returned as a."""
+    c0, c1, c2 = (float(x) for x in c)
+    if c2 == 0:
+        return x0 + (s_data - c0) / c1
+    r = np.roots([c2, c1, c0 - s_data])
+    r = r[np.isreal(r)].real
+    return float(x0 + r[np.argmin(np.abs(r))])
 
-    Returns (delta, error, chi2, ndf).
+
+def weighted_combination(a, err, cov):
+    """Mean of per-bin values ``a`` with fixed weights 1/err^2, and its error sqrt(w C w).
+
+    The weights do not use the off-diagonal part of ``cov``: a generalised least-squares fit with
+    strongly correlated, sign-changing systematics can cancel them and extrapolate outside the
+    measurements, which a fixed-weight mean cannot. Returns (mean, error, weights).
     """
-    y, b = np.asarray(y, float), np.asarray(b, float)
-    ci = np.linalg.inv(cov)
-    v = 1 / float(b @ ci @ b)
-    d = v * float(b @ ci @ y)
-    r = y - b * d
-    return d, float(np.sqrt(v)), float(r @ ci @ r), len(y) - 1
+    a, err = np.asarray(a, float), np.asarray(err, float)
+    w = 1 / err**2
+    w = w / w.sum()
+    return float(w @ a), float(np.sqrt(w @ np.asarray(cov) @ w)), w
 
 
 # ------------------------------------------------------------------------------ per run
@@ -144,8 +156,9 @@ def run_file(path):
     jpt = d["jet_pt"]
     jb = E.pt_bin(jpt)
     if allp:
-        levels = {"all": (*E.level_hists(g), jb, jpt),
-                  "ch": (*E.level_hists(g[g.charge != 0]), jb, jpt)}
+        levels = {"all": (*E.level_hists(g), jb, jpt)}
+        if had:          # at parton level "charged" would select quarks only: meaningless
+            levels["ch"] = (*E.level_hists(g[g.charge != 0]), jb, jpt)
     else:
         hg = E.level_hists(g)
         a = np.abs(d["flavour"])
@@ -176,12 +189,18 @@ def data_inputs():
             "inputs": u["inputs"]}
 
 
-def data_covariance(D):
+def data_covariance(D, signed=True):
     """4x4 covariance of the data slope: statistics and response statistics diagonal, every
-    other systematic row fully correlated across the bins with its sign."""
+    other systematic row fully correlated across the bins, with its sign (``signed``) or with
+    the same sign in every bin (``signed=False``). Neither is known to be right: the response
+    model row takes the larger of two variants per bin, and the JES row the larger of +-3%."""
     cov = np.diag(D["stat"] ** 2)
     for name, r in D["rows"].items():
-        cov += np.diag(r**2) if name == "response statistics" else np.outer(r, r)
+        if name == "response statistics":
+            cov += np.diag(r**2)
+        else:
+            v = r if signed else np.abs(r)
+            cov += np.outer(v, v)
     return cov
 
 
@@ -207,6 +226,8 @@ def main() -> int:
         for a, paths in sorted(by_a.items()):
             acc = E.merge(paths)
             for lv, dd in acc.items():
+                if kind == "all_nohad" and lv == "ch":      # older caches: quarks only
+                    continue
                 r = E.ratio(dd)                                   # (B, 4, NR)
                 sl = slope_fit(r, sig)
                 reg = E.region_stats(r)
@@ -253,46 +274,59 @@ def main() -> int:
     eff = []
     for k, r in enumerate(main_rows):
         a, et = invert(D["slope"][k], [r["s0"], r["b"]], r["cov"])
+        aq = invert_quadratic(D["slope"][k], r["quad"]["c"])
+        em = abs(aq - a)                       # template model: quadratic instead of linear
         b = abs(r["b"])
         es, ey = D["stat"][k] / b, D["syst"][k] / b
-        eff.append({"alpha_eff": a, "stat": es, "syst": ey, "template": et,
-                    "total": float(np.sqrt(es**2 + ey**2 + et**2)),
-                    "rel_total": float(np.sqrt(es**2 + ey**2 + et**2) / a),
+        tot = float(np.sqrt(es**2 + ey**2 + et**2 + em**2))
+        eff.append({"alpha_eff": a, "alpha_eff_quadratic": aq, "stat": es, "syst": ey,
+                    "template": et, "template_model": em, "total": tot, "rel_total": tot / a,
                     "rel_stat": es / a, "rel_syst": ey / a, "rel_template": et / a,
+                    "rel_template_model": em / a,
                     "syst_by_source": {n: abs(v[k]) / b for n, v in D["rows"].items()}})
         print(f"  {E.PT_LABELS[k]:9s}: alpha_eff = {a:.4f} ± {es:.4f} (data stat) ± {ey:.4f} "
-              f"(data syst) ± {et:.4f} (templates)  [{100 * eff[-1]['rel_total']:.1f}%; "
-              f"{a / ALPHA0 - 1:+.3f} relative to the default]")
+              f"(data syst) ± {et:.4f} (template stat) ± {em:.4f} (linear vs quadratic)  "
+              f"[{100 * tot / a:.1f}%; {a / ALPHA0 - 1:+.3f} relative to the default]")
     summary["alpha_eff"] = eff
 
-    # combined over the bins: GLS with the data covariance, templates by MC replicas
-    C = data_covariance(D)
-    s0 = np.array([r["s0"] for r in main_rows])
-    bb = np.array([r["b"] for r in main_rows])
-    d, e_data, chi2, ndf = gls_common(D["slope"] - s0, bb, C)
-    Cs = np.diag(D["stat"] ** 2)
-    _, e_stat, _, _ = gls_common(D["slope"] - s0, bb, Cs)
-    rng = np.random.default_rng(2026)
-    mc = []
-    for _ in range(N_MC):
-        cs = [rng.multivariate_normal([r["s0"], r["b"]], r["cov"]) for r in main_rows]
-        s0r, br = np.array([c[0] for c in cs]), np.array([c[1] for c in cs])
-        mc.append(gls_common(D["slope"] - s0r, br, C)[0])
-    e_tmpl = float(np.std(mc, ddof=1))
-    comb = {"alpha_eff": ALPHA0 + d, "stat": e_stat, "data": e_data,
-            "syst": float(np.sqrt(max(e_data**2 - e_stat**2, 0))), "template": e_tmpl,
-            "total": float(np.hypot(e_data, e_tmpl)), "chi2": chi2, "ndf": ndf,
-            "data_covariance": C}
-    comb["rel_total"] = comb["total"] / comb["alpha_eff"]
-    # without the last bin, and the last bin alone, for the pT dependence
-    sub = [0, 1, 2]
-    d3, e3, chi3, ndf3 = gls_common((D["slope"] - s0)[sub], bb[sub], C[np.ix_(sub, sub)])
-    comb["first_three_bins"] = {"alpha_eff": ALPHA0 + d3, "data": e3, "chi2": chi3, "ndf": ndf3}
+    # combined over the bins: fixed-weight mean of the per-bin values (weights 1/total^2),
+    # error sqrt(w C w) with the data covariance mapped by 1/b; the larger of the signed and the
+    # same-sign correlation is quoted. Templates: Monte Carlo replicas of (s0, b) per bin.
+    a_k = np.array([e["alpha_eff"] for e in eff])
+    tot_k = np.array([e["total"] for e in eff])
+    J = np.diag(1 / np.abs([r["b"] for r in main_rows]))
+    comb = {}
+    for lab, sub in (("4 bins", [0, 1, 2, 3]), ("first three bins", [0, 1, 2])):
+        ix = np.ix_(sub, sub)
+        res_ = {}
+        for key, C in (("stat", np.diag(D["stat"] ** 2)), ("signed", data_covariance(D)),
+                       ("same_sign", data_covariance(D, signed=False))):
+            m, e, w = weighted_combination(a_k[sub], tot_k[sub], (J @ C @ J)[ix])
+            res_[key] = e
+        rng = np.random.default_rng(2026)
+        mc = []
+        for _ in range(N_MC):
+            ar = [invert(D["slope"][k], rng.multivariate_normal(
+                [main_rows[k]["s0"], main_rows[k]["b"]], main_rows[k]["cov"]),
+                np.zeros((2, 2)))[0] for k in sub]
+            mc.append(w @ np.array(ar))
+        e_data = max(res_["signed"], res_["same_sign"])
+        c = {"alpha_eff": m, "weights": w, "stat": res_["stat"],
+             "data_signed": res_["signed"], "data_same_sign": res_["same_sign"],
+             "syst": float(np.sqrt(max(e_data**2 - res_["stat"] ** 2, 0))),
+             "template": float(np.std(mc, ddof=1)),
+             "template_model": float(w @ np.array([eff[k]["template_model"] for k in sub]))}
+        c["total"] = float(np.sqrt(e_data**2 + c["template"] ** 2 + c["template_model"] ** 2))
+        c["rel_total"] = c["total"] / m
+        # spread of the bins around the mean, total per-bin errors, correlations ignored
+        c["spread_chi2"] = float(np.sum(((a_k[sub] - m) / tot_k[sub]) ** 2))
+        c["spread_ndf"] = len(sub) - 1
+        comb[lab] = c
+        print(f"  combined ({lab}): alpha_eff = {m:.4f} ± {c['stat']:.4f} (stat) ± "
+              f"{c['syst']:.4f} (syst; signed {res_['signed']:.4f} / same sign "
+              f"{res_['same_sign']:.4f} incl. stat) ± {c['template']:.4f} (template stat) ± "
+              f"{c['template_model']:.4f} (linear vs quadratic) [{100 * c['rel_total']:.1f}%]; spread chi2 {c['spread_chi2']:.2f}/{c['spread_ndf']}")
     summary["combined"] = comb
-    print(f"  combined (4 bins): alpha_eff = {comb['alpha_eff']:.4f} ± {e_stat:.4f} (stat) ± "
-          f"{comb['syst']:.4f} (syst) ± {e_tmpl:.4f} (templates) [{100 * comb['rel_total']:.1f}%],"
-          f" chi2/ndf {chi2:.2f}/{ndf}; first three bins {ALPHA0 + d3:.4f} ± {e3:.4f} "
-          f"(chi2 {chi3:.2f}/{ndf3})")
     _dump(summary)
     plot(summary, D)
     return 0
@@ -340,13 +374,14 @@ def plot(S, D):
                 label="per bin (total)")
     ax.errorbar(x, ae, [np.hypot(e["stat"], e["template"]) for e in S["alpha_eff"]], fmt="none",
                 color="k", capsize=3, label="stat ⊕ templates")
-    c = S["combined"]
+    c = S["combined"]["4 bins"]
     ax.axhspan(c["alpha_eff"] - c["total"], c["alpha_eff"] + c["total"], color="C3", alpha=0.15,
                label="combined, 4 bins")
     ax.axhline(ALPHA0, color="grey", ls=":", lw=1, label="Pythia 8 default 0.1365")
     ax.set_xticks(x, S["pt_bins"], fontsize=8)
     ax.set_xlabel("jet pT [GeV]")
     ax.set_ylabel("effective TimeShower:alphaSvalue")
+    ax.set_ylim(top=ALPHA0 + 0.007)
     ax.set_title("generator parameter, not α_s(m_Z)")
     ax.legend(fontsize=7)
     fig.tight_layout()

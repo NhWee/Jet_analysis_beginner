@@ -12,8 +12,10 @@ and uses one event-level Poisson bootstrap over all events, shared by the subset
 file 0 has the same replica weight in A and in F). The error of F - A is then the bootstrap
 spread of the difference itself, which contains the correlation; A - B is independent.
 
-Unfolding: 2D D'Agostini with the GEANT4 response, as unfold_e3c.py (n = 2, the rule's choice for
-both the 3-file and the 18-file data). Slope d(E3C/E2C)/d ln R_L over R_L 0.05-0.4, with the
+Unfolding: 2D D'Agostini with the GEANT4 response, as unfold_e3c.py, with one fixed number of
+iterations for every subset: n = 3, the stopping rule's choice for the 18-file data (it chooses
+n = 2 for the 3-file data; the slopes of n = 2 and 3 differ by <= 0.0004 there except
+700-1000 GeV, +0.0021). Slope d(E3C/E2C)/d ln R_L over R_L 0.05-0.4, with the
 fit weights of the full sample (unfold_e3c.slope_fit). Also the detector-level slope (reco jet
 bins, reco ratio) of each subset with the same weights' analogue (bootstrap of F at reco level).
 
@@ -42,7 +44,7 @@ N_FILES = 18
 SUBSETS = {"A (files 0-2)": range(0, 3), "B (files 3-17)": range(3, 18),
            "F (files 0-17)": range(0, 18)}
 N_BOOT = 100
-N_ITER = 2
+N_ITER = 3
 
 
 def subset_hists(D, file_idx, keep, pw=None, chunk=20000):
