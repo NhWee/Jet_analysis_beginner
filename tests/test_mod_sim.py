@@ -87,3 +87,11 @@ def test_boot_means_shared_weights():
     a, b = boot_means([h, 2 * h], np.ones(20), 50, rng, chunk=7)
     np.testing.assert_allclose(b, 2 * a)  # same replica weights for both arrays
     assert np.all((a >= 1.0) & (a <= 3.0))
+
+
+def test_jet_rank_orders_the_jets_of_an_event():
+    from sim_particles import jet_rank
+    # events (1,5): pT 400, 500; (1,6): one jet; (2,5): 700, 390 (input order kept in the output)
+    key = np.array([[1, 5], [1, 6], [2, 5], [1, 5], [2, 5]])
+    assert jet_rank(key, [400, 380, 700, 500, 390]).tolist() == [1, 0, 0, 0, 1]
+    assert jet_rank(np.zeros((0, 2)), []).tolist() == []

@@ -7,6 +7,9 @@ a detector model fitted to gen <-> reco), so this script stores, per SIM file:
 * per jet: reco JEC-corrected pT, matched GEN-jet pT, weight, hard-parton PDG id (``hard_pid``,
   0 = no parton associated), the same random sub-sample index as ``unfold_mod.py``, and the
   event key (fn, rn, lbn, evn) for event-level resampling;
+* per jet, for the quark/gluon splits of docs/e3c_followups.md: the jet pseudorapidity (reco
+  ``jet_eta``, GEN ``gen_eta``) and ``rank`` (0 = highest corrected pT of the event's stored jets,
+  1 = second), from all jets of the file, before the selection;
 * charged GEN particles of the matched GEN jet, all pT (pT, eta, phi, charge, flat);
 * charged reco PFCs after CHS, all pT (pT, eta, phi, charge, flat).
 
@@ -58,6 +61,39 @@ def event_key(ds):
     return np.asarray(ds.jets_i[:, [cols.index(c) for c in ("fn", "rn", "lbn", "evn")]], np.int64)
 
 
+def jet_rank(key, pt):
+    """0 for the highest-pT jet of each event, 1 for the next, ... (ties: input order).
+
+    ``key``: event key per jet, (n,) or (n, k); ``pt``: the pT that orders the jets.
+    """
+    key = np.asarray(key)
+    key = key[:, None] if key.ndim == 1 else key
+    ev = np.unique(key, axis=0, return_inverse=True)[1].ravel()
+    order = np.lexsort((np.arange(len(ev)), -np.asarray(pt, float), ev))
+    first = np.r_[True, ev[order][1:] != ev[order][:-1]] if len(ev) else np.zeros(0, bool)
+    start = np.maximum.accumulate(np.where(first, np.arange(len(ev)), 0))
+    out = np.empty(len(ev), np.int64)
+    out[order] = np.arange(len(ev)) - start
+    return out
+
+
+def selected_rank(path, ds):
+    """Rank of the selected jets of ``ds`` among all jets of the same event in the file.
+
+    MOD stores the two hardest jets of an event above 375 GeV. A jet whose partner is missing or
+    fails the selection keeps the rank it has in the file (a lone jet is rank 0).
+    """
+    import energyflow as ef
+
+    full = ef.mod.MODDataset(str(path), store_pfcs=False, store_gens=False)
+    kf, pf = event_key(full), np.asarray(full.corr_jet_pts, float)
+    table = {(*k, p): r for k, p, r in zip(map(tuple, kf.tolist()), pf.tolist(),
+                                           jet_rank(kf, pf).tolist())}
+    return np.array([table[(*k, p)] for k, p in zip(map(tuple, event_key(ds).tolist()),
+                                                    np.asarray(ds.corr_jet_pts, float).tolist())],
+                    np.int8)
+
+
 def process(path: str) -> str:
     import energyflow as ef
 
@@ -81,7 +117,9 @@ def process(path: str) -> str:
     np.savez(out, orig_total_weight=float(ds._orig_total_weight),
              corr_pt=np.asarray(ds.corr_jet_pts, float)[idx], gen_pt=gen_pt[idx],
              weight=np.asarray(ds.weights, float)[idx], group=grp[idx], hard_pid=hard[idx],
-             event_key=event_key(ds)[idx],
+             event_key=event_key(ds)[idx], rank=selected_rank(path, ds)[idx],
+             jet_eta=np.asarray(ds.jet_etas, float)[idx],
+             gen_eta=np.asarray(ds.gen_jet_etas, float)[idx],
              **_flat(g, "g"), **_flat(r, "r"))
     return str(out)
 
@@ -98,6 +136,7 @@ def process_data(path: str) -> str:
     ds = ef.mod.MODDataset(str(path), SELECTION, store_gens=False)
     r = mod_to_particles(list(ds.pfcs), charged_only=True)
     np.savez(out, corr_pt=np.asarray(ds.corr_jet_pts, float), event_key=event_key(ds),
+             rank=selected_rank(path, ds), jet_eta=np.asarray(ds.jet_etas, float),
              weight=np.asarray(ds.weights, float), **_flat(r, "r"))
     return str(out)
 
