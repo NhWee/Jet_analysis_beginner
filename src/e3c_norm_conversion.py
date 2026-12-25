@@ -415,8 +415,70 @@ def main() -> int:
     return 0
 
 
+COL = {"Pythia 6": "#008f82", "Pythia 8": "#c2571a", "Pythia 8 CR off": "#7a5cc7"}
+
+
 def plot(out):
-    pass
+    """C per pT bin, its ratio to the Pythia 8 default, and delta for the pairs of generators."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    m = (F.CENTRES > 0.01) & (F.CENTRES < 0.5)
+    x = F.CENTRES[m]
+    fig = plt.figure(figsize=(17, 13))
+    gs = fig.add_gridspec(3, 4, height_ratios=[1, 1, 1.05], hspace=0.38, wspace=0.12)
+    ref = out["C"]["Pythia 8"][0]
+    top = [fig.add_subplot(gs[0, k]) for k in range(4)]
+    mid = [fig.add_subplot(gs[1, k]) for k in range(4)]
+    a_lo, a_hi = out["alphas"][0], out["alphas"][-1]
+    for k in range(4):
+        for ax in (top[k], mid[k]):
+            ax.axvspan(*limits("N"), color="0.95", lw=0)
+            ax.axvline(limits("U288")[1], color="0.6", lw=1, ls=":")
+            ax.set_xscale("log")
+            ax.set_xlabel("R_L")
+        for g, c in COL.items():
+            v, e = (a[k][m] for a in out["C"][g])
+            top[k].plot(x, v, color=c, lw=2, label=g)
+            top[k].fill_between(x, v - e, v + e, color=c, alpha=0.25, lw=0)
+            if g != "Pythia 8":
+                mid[k].errorbar(x, v / ref[k][m], yerr=e / ref[k][m], color=c, lw=1.5, marker="o", ms=4, label=g)
+        for a, ls in ((a_lo, "--"), (a_hi, "-")):
+            mid[k].plot(x, out["C"][f"alphaSvalue {a}"][0][k][m] / ref[k][m], color="0.35", lw=1.4, ls=ls,
+                        label=f"Pythia 8, shower coupling {a:.4f}")
+        mid[k].axhline(1, color="0.5", lw=0.8)
+        top[k].set_title(f"jet pT {E.PT_LABELS[k]} GeV")
+    for row, txt in ((top, "C = ratio(Σ pT) / ratio(jet pT)"), (mid, "C / C(Pythia 8 default)")):
+        lim = [f(ax.get_ylim()[i] for ax in row) for i, f in enumerate((min, max))]
+        for i, ax in enumerate(row):
+            ax.set_ylim(lim)
+            if i:
+                ax.set_yticklabels([])
+        row[0].set_ylabel(txt)
+    pairs = list(out["ranges"]["N"]["size"]["transfer"])
+    y = np.arange(len(pairs))[::-1]
+    low = [fig.add_subplot(gs[2, i * 2:i * 2 + 2]) for i in range(2)]
+    for ax, lab, txt in zip(low, ("size", "shape"), ("with size", "shape only")):
+        for lim, c in zip(LIMITS[::-1], ("0.95", "0.87")):
+            ax.axvspan(-100 * lim, 100 * lim, color=c, lw=0)
+        ax.axvline(0, color="0.5", lw=0.8)
+        r = out["ranges"]["N"][lab]["transfer"]
+        for k in range(4):
+            d = [100 * r[p]["value"][k] for p in pairs]
+            e = [100 * r[p]["err"][k] for p in pairs]
+            ax.errorbar(d, y + 0.27 - 0.18 * k, xerr=e, fmt="osD^"[k], color=plt.cm.Blues(0.4 + 0.2 * k), ms=6, lw=1.6,
+                        label=f"{E.PT_LABELS[k]} GeV")
+        ax.set_xlabel("δ, error of the converted Σ pT slope [%]")
+        ax.set_title(f"δ (R_L 0.048–0.380), {txt}")
+        ax.set_yticks(y, [p.replace("->", "→") for p in pairs] if ax is low[0] else [])
+    top[0].legend(frameon=False, fontsize=9)
+    mid[0].legend(frameon=False, fontsize=8)
+    low[1].legend(frameon=False, fontsize=9, loc="center left", bbox_to_anchor=(1.0, 0.5))
+    p = E.REPO / "results" / "figures" / "eec_e3c_norm_conversion.png"
+    fig.savefig(p, dpi=120, bbox_inches="tight")
+    plt.close(fig)
+    print(f"-> {p.relative_to(E.REPO)}")
 
 
 if __name__ == "__main__":
