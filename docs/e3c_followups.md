@@ -273,6 +273,18 @@ together. "Independent": tracking, jet pT scale and resolution act on each group
 - More Pythia 8 events for these responses could therefore make the test possible. The central values would not move, because they use
   the GEANT4 response. Whether the row really shrinks is not known until it is done.
 
+### C4. More Pythia 8 events for the response model: plan fixed before running (2026-12-25)
+
+- **Sample:** 24 default runs (`s22*`, `s23*`, `s24*`, 8 each) instead of 8, and 24 CR-off runs (`s32*` 4, `s33*` 12, `s34*` 8)
+  instead of 4, each with 50,000 events. The size is final: no runs are added after looking at the result.
+- **What changes:** only the response-model row of the |η| groups, and the Pythia 8 prediction (24 default runs). The central
+  values, the statistics and the other rows must stay identical. Parts A and B keep the original runs.
+- **Rules, as before:** the main comparison is the slope of |η| < 0.5 against 1.0–1.9, four pT bins combined. It is *detectable* if the
+  composition effect expected from Pythia 6 and from Pythia 8 is both ≥ 3 times the error, with tracking,
+  jet pT scale and resolution treated as independent between the groups.
+- **An effect is claimed** only if it is detectable, the data difference is ≥ 2σ from zero, and it is within 2σ of both predictions.
+- The half-rise and the other two group pairs are cross-checks and cannot replace the main comparison.
+
 **Limitations.** The simplified detector model has no η dependence. SIM jets are grouped by reconstructed
 |η|, Pythia 8 jets by generated |η|.
 
