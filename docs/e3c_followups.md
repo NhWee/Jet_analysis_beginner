@@ -246,7 +246,7 @@ and differ only in the quark fraction.
 - **Leading against second jet is useless for this**: the quark fractions differ by at most 0.03 (Pythia 6) and
   0.01 (Pythia 8), and the composition effect on the slope is ≤ 0.0023. The flavour-fixed difference is larger than that.
 
-### C3. Data: the slope test is not sensitive enough
+### C3. Data with the original Pythia 8 runs: not sensitive enough (superseded by C5)
 
 Each |η| group is unfolded with its own response. "Coherent": each systematic acts on both groups
 together. "Independent": tracking, jet pT scale and resolution act on each group separately.
@@ -285,6 +285,37 @@ together. "Independent": tracking, jet pT scale and resolution act on each group
 - **An effect is claimed** only if it is detectable, the data difference is ≥ 2σ from zero, and it is within 2σ of both predictions.
 - The half-rise and the other two group pairs are cross-checks and cannot replace the main comparison.
 
+### C5. Result with 24 + 24 runs: the effect is seen, at 3.1σ
+
+| slope, four pT bins combined, independent errors | data | expected from composition, Pythia 6 / 8 | expected / error | data − expected |
+|---|---|---|---|---|
+| **0–0.5 vs 1.0–1.9 (main)** | **+0.0145 ± 0.0047 (3.1σ)** | +0.0224 / +0.0189 | **4.8 / 4.0** | −1.7σ / −0.9σ |
+| 0–1.0 vs 1.0–1.9 | +0.0116 ± 0.0045 (2.6σ) | +0.0195 / +0.0165 | 4.3 / 3.7 | −1.8σ / −1.1σ |
+| 0–0.5 vs 1.5–1.9 | +0.0265 ± 0.0078 (3.4σ) | +0.0326 / +0.0287 | 4.2 / 3.7 | −0.8σ / −0.3σ |
+
+Main comparison per bin: +0.0175 ± 0.0039 / +0.0111 ± 0.0071 / +0.0056 ± 0.0083 / +0.0136 ± 0.0175.
+
+![quark/gluon split](../results/figures/eec_e3c_qg_split.png)
+
+- **All rules of §C4 are met.** Jets at small |η| have a steeper E3C/E2C slope than jets at larger |η|, with the sign and
+  size expected from their larger gluon fraction. The three group pairs share jets and are not independent confirmations.
+- At fixed flavour the generators leave −0.0039 ± 0.0015 (quark jets) and +0.0027 ± 0.0019 (gluon jets) in Pythia 6, and −0.0032 ± 0.0027 and
+  −0.0023 ± 0.0029 in Pythia 8. This is small compared with the composition effect.
+- The response-model row of the main comparison went from +0.0080 / +0.0089 / −0.0121 / −0.0150 to −0.0007 / +0.0054 / −0.0061 / −0.0149.
+  Most of the earlier row was Monte Carlo noise, except in the last bin.
+
+**How solid it is**
+- **The evidence comes mostly from the first pT bin** (4.5σ, weight 0.64). The other three bins together give +0.0092 ± 0.0080 (1.2σ).
+- The weights are 1/error², so they changed with the new errors. The per-bin values did not change, but the combined value moved from
+  +0.0129 to +0.0145. With the weights of C3 the result is +0.0129 ± 0.0061 (2.1σ, expected / error 3.6 / 3.1), and the
+  rules are still met. With equal weights it is +0.0119 ± 0.0082 (1.5σ, 2.6 / 2.4), and they would not be.
+- Adding the remaining Monte Carlo error of the response-model row gives ±0.0051 (2.9σ).
+- The half-rise has the predicted sign but confirms nothing: +0.20 ± 0.24 GeV against +0.45 (independent errors).
+- One more row than planned changed: the prior row also uses the Pythia 8 shape (≤ 0.0013 before, ≤ 0.0008 now).
+  Statistics and all other rows are identical.
+- This is a consistency test. It is not a measurement of the quark fraction, and an |η| effect that both generators miss
+  would look the same.
+
 **Limitations.** The simplified detector model has no η dependence. SIM jets are grouped by reconstructed
 |η|, Pythia 8 jets by generated |η|.
 
@@ -304,8 +335,14 @@ python src/e3c_fit_range.py                 # A
 python src/e3c_value_slope.py               # B (jet-pT normaliser: run e3c_feasibility.py --data-files 18 first)
 python src/e3c_qg_split.py                  # C, generators
 python src/e3c_qg_split.py --stage data     # C, data
+# C5: runs s230000-s230700, s240000-s240700 (default) and s330000-s331100, s340000-s340700 (CR off), steps of 100,
+#     made as in GUIDE.md section 8-1; then their responses and generator sums
+python src/e3c_inputs.py --only resp gen --p8 $P/nominal_s2[234]*.npz --p8cr $P/croff_s3[234]*.npz \
+    --gen $P/nominal_s2[34]*.npz --workers 3
+python src/e3c_qg_split.py --more-p8
+python src/e3c_qg_split.py --stage data --more-p8
 ```
 
 - `sim_particles.py` caches from before this page have no jet η and must be made again.
 - The model stage needs about 4 GB per worker. With 4 Pythia runs next to it, 15 GB were not enough.
-- Outputs: `results/tables/e3c_{fit_range,value_slope,qg_split_generator,qg_split_data}.json`.
+- Outputs: `results/tables/e3c_{fit_range,value_slope,qg_split_generator,qg_split_data}.json`, and `_morep8` versions of the last two.

@@ -227,6 +227,36 @@ def report_data(out):
             print(f"      {k:38s} {f(v)}")
 
 
+def plot_data(out, gen, name):
+    """Slope difference of every group pair: data against the composition effect of both generators."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig, axs = plt.subplots(1, len(CATS), figsize=(16, 4.6), sharey=True)
+    x = np.arange(5)
+    for ax, n in zip(axs, ("|eta| 0-0.5 vs 1.0-1.9", "|eta| 0-1.0 vs 1.0-1.9", "|eta| 0-0.5 vs 1.5-1.9")):
+        r = out["differences"][n]
+        d, c = r["independent"]["slope"], r["combined"]["slope, independent"]
+        ax.errorbar(x, np.append(d["a"], c["data"]), yerr=np.append(d["total"], c["total"]), fmt="o",
+                    color="k", capsize=3, label="data (stat ⊕ syst)")
+        for g, col, dx in (("Pythia 6", "#1b7f79", -0.18), ("Pythia 8", "#c2571a", 0.18)):
+            v = np.append(gen[g][n]["slope"]["composition"][0], c[f"{g} composition"][0])
+            ax.plot(x + dx, v, "_", color=col, ms=16, mew=3, label=f"{g}, quark-fraction effect only")
+        ax.axhline(0, color="0.5", lw=1)
+        ax.axvline(3.5, color="0.8", lw=0.8)
+        ax.set_xticks(x, E.PT_LABELS + ["4 bins"])
+        ax.set_xlabel("jet pT [GeV]")
+        a, b = n.replace("|eta| ", "").split(" vs ")
+        ax.set_title(f"|η| {a} minus {b}".replace("-", "–"), fontsize=12)
+    axs[0].set_ylabel("difference of the E3C/E2C slope")
+    h, t = axs[0].get_legend_handles_labels()
+    fig.legend(h, t, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 0.02), fontsize=11)
+    p = E.REPO / "results" / "figures" / name
+    fig.savefig(p, dpi=130, bbox_inches="tight")
+    plt.close(fig)
+    print(f"-> {p.relative_to(E.REPO)}")
+
+
 def report_generator(out):
     def f(v, n=4):
         return " ".join(f"{a:+.{n}f}±{e:.{n}f}" for a, e in zip(*v))
@@ -260,6 +290,8 @@ def main() -> int:
         res = data_stage(out, args.more_p8)
         report_data(res)
         X._dump(res, f"e3c_qg_split_data{sfx}.json")
+        if args.more_p8:
+            plot_data(res, out, "eec_e3c_qg_split.png")
     return 0
 
 
