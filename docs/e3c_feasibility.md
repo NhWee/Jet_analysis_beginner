@@ -49,7 +49,8 @@ perturbative region R_L = 0.05–0.4)
     default 0.1365.
   - **This is a Pythia 8 tune parameter, not α_s(m_Z).**
 - **Follow-ups ([e3c_followups.md](e3c_followups.md)):** the agreement with Pythia 6 depends on the lower end of the fit range;
-  value and slope couplings differ by 1.8σ; the quark/gluon effect is not yet detectable.
+  value and slope couplings differ by 1.8σ; the slope differs between central and forward jets
+  as expected from their quark/gluon composition (3.1σ, mostly from the first pT bin).
 
 ---
 
