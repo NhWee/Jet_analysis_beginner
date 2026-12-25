@@ -1,0 +1,311 @@
+# Follow-ups to the E3C/E2C slope (CMS 2011A MOD)
+
+[e3c_feasibility.md](e3c_feasibility.md) measured the slope d(E3C/E2C)/d ln R_L of charged particles
+(pT > 1 GeV, Σ pT normaliser, contact terms included) with all 18 data files (§6c) and turned it into
+an effective Pythia 8 shower coupling (§9). This page checks three points left open there.
+
+- **A.** Does the conclusion depend on the fit range (R_L 0.05–0.4)?
+- **B.** Pythia 8 prefers a coupling of 0.127 from the slope and about 0.133 from the ratio's value.
+  Is that significant, and what causes it?
+- **C.** Can the quark/gluon composition effect be seen in the data?
+
+> The coupling on this page is `TimeShower:alphaSvalue` of Pythia 8, a generator parameter. It is
+> **not** α_s(m_Z) and is not to be compared with CMS arXiv:2402.13864.
+
+---
+
+## A. Fit range
+
+### A1. Ranges and criteria, fixed before looking at any result (2026-12-24)
+
+This section was committed before the slopes of any other range were computed (see `git log`).
+
+**Why.** The nominal upper end is close to the jet radius (0.5).
+- CMS arXiv:2402.13864 (TeX source, read again on 2026-12-24): "Only the perturbative region is used;
+  the x_L < 0.234 selection avoids boundary effects of the jet clustering algorithm". The text
+  gives no lower end.
+- With R = 0.5 instead of 0.4 the same fraction of the jet radius is 0.234 × 0.5 / 0.4 = 0.29.
+
+**Ranges.** The R_L bins are 50 log bins in 10⁻³–1, and a bin is in the fit if its centre is inside.
+The nominal "0.05–0.4" therefore covers the bin edges 0.048–0.380. All ranges are given by bin edges.
+
+| name | bin edges | bins | purpose |
+|---|---|---|---|
+| **N** | 0.048–0.380 | 15 | nominal (§6c, §9) |
+| U331 | 0.048–0.331 | 14 | upper end |
+| **U288** | 0.048–0.288 | 13 | upper end, **the CMS analogue** (main alternative) |
+| U219 | 0.048–0.219 | 11 | upper end |
+| U166 | 0.048–0.166 | 9 | upper end, a third of the jet radius |
+| L063 | 0.063–0.380 | 13 | lower end |
+| L083 | 0.083–0.380 | 11 | lower end |
+| L110 | 0.110–0.380 | 9 | lower end |
+| B063 | 0.063–0.288 | 11 | both ends |
+| B083 | 0.083–0.288 | 9 | both ends |
+
+**For every range:** the data slope with statistical error, all systematic rows of §6b–§6c recomputed
+in the same range, the difference to Pythia 6 and Pythia 8, the linear fit's χ² and the curvature, and
+the effective coupling. The nominal range stays the nominal one whatever the result.
+
+**Differences between ranges** use the same data. Their errors come from the shared event bootstrap
+(statistics), and from each systematic shift applied to both ranges (systematics).
+
+**Criteria.**
+1. "Pythia 6 agrees, Pythia 8 is above the data":
+   - *holds* if Pythia 6 is within 2σ in all four pT bins, Pythia 8 is above the data in all four, and
+     at least two of these differences are ≥ 2σ (stat ⊕ syst). The nominal result fulfils this (2.6 and 2.3σ).
+   - *weakened* if the signs are the same but fewer than two bins reach 2σ.
+   - *fails* if Pythia 6 is off by more than 2σ in a bin, or Pythia 8 is not above the data in a bin.
+2. "Slope to 2–4%, coupling to about 3%": *holds* if the slope error is ≤ 5% in every bin and the
+   combined coupling error is ≤ 4%.
+
+### A2. Starting point reproduced (2026-12-24)
+
+- Detector-model calibration: 0.666 / 0.667 and 2.081 / 2.081 (SIM / model), as documented.
+- `unfold_e3c.py` and `unfold_e3c_syst.py` with 18 files give the slopes, errors, systematic rows and
+  generator differences of §6c exactly, and rewrite the committed figures byte for byte.
+- The responses used here come from a faster implementation (`src/jeteec/fastresp.py`). On one SIM
+  file they agree with the original functions to 1e-14 (relative).
+
+### A3. Result for criterion 1: Pythia 6 against Pythia 8
+
+Pulls (data − generator) / (stat ⊕ syst) for 375–450 / 450–550 / 550–700 / 700–1000 GeV. Data errors
+only, as in §6c.
+
+| range | data slope | data − Pythia 6 (σ) | data − Pythia 8 (σ) | criterion 1 |
+|---|---|---|---|---|
+| **N** 0.048–0.380 | 0.1962 / 0.1877 / 0.1749 / 0.1581 | +0.2 / +1.3 / +1.1 / +1.1 | −2.6 / −2.3 / −1.8 / −1.4 | holds |
+| U331 | 0.1931 / 0.1842 / 0.1729 / 0.1556 | −0.1 / +0.8 / +1.0 / +0.8 | −3.4 / −2.4 / −1.7 / −1.2 | holds |
+| **U288** (CMS analogue) | 0.1904 / 0.1831 / 0.1699 / 0.1541 | −0.5 / +0.4 / +0.4 / +0.6 | −4.0 / −2.2 / −2.0 / −1.4 | holds |
+| U219 | 0.1870 / 0.1814 / 0.1692 / 0.1486 | −0.9 / −0.1 / +0.1 / −0.4 | −4.2 / −1.1 / −0.8 / −1.8 | weakened |
+| U166 | 0.1843 / 0.1808 / 0.1666 / 0.1505 | −1.0 / −0.4 / −0.3 / −0.6 | −3.8 / −1.5 / −0.5 / −1.9 | weakened |
+| L063 0.063–0.380 | 0.2008 / 0.1903 / 0.1771 / 0.1599 | +0.6 / +1.6 / +1.7 / **+2.4** | −1.7 / −1.5 / −2.0 / −1.3 | **fails** |
+| L083 0.083–0.380 | 0.2046 / 0.1937 / 0.1803 / 0.1622 | +0.6 / **+2.9** / **+2.2** / **+2.1** | −0.9 / −2.1 / −2.1 / −1.3 | **fails** |
+| L110 0.110–0.380 | 0.2091 / 0.1967 / 0.1830 / 0.1699 | +1.0 / **+2.5** / +1.8 / **+2.0** | −0.8 / −1.3 / −1.9 / **+0.3** | **fails** |
+| B063 0.063–0.288 | 0.1944 / 0.1845 / 0.1711 / 0.1550 | +0.2 / +0.8 / +0.9 / +1.1 | −2.7 / −1.3 / −2.5 / −0.8 | holds |
+| B083 0.083–0.288 | 0.1965 / 0.1863 / 0.1734 / 0.1555 | +0.2 / +1.7 / +1.4 / +0.9 | −1.3 / −2.0 / −3.1 / −0.8 | holds |
+
+![range scan](../results/figures/eec_e3c_fit_range.png)
+
+- **Lowering the upper end** to the CMS analogue (0.288) keeps the conclusion.
+- **Raising the lower end while keeping 0.380 does not keep it.** Pythia 6 is then too low by more than 2σ in
+  one to three bins. Pythia 8 stays above the data in every bin except the last one of L110.
+- What survives in all ranges but L110 is "Pythia 8 is above the data". "Pythia 6 agrees" depends on the range.
+- **The ratio is not a straight line in ln R_L.** The nominal fit has χ²/ndf = 872/13, 185/13, 45/13 and 34/13
+  (statistical errors only). The slope is an average over the range, not a constant of the data.
+- The data curve upwards more than Pythia 6 in the nominal range: curvature +0.0165 ± 0.0061, +0.0120 ± 0.0070,
+  +0.0104 ± 0.0060, +0.0131 ± 0.0107 against +0.0074, +0.0019, +0.0006, −0.0037. That is 1.4–1.6σ per bin.
+  It goes with the pattern above, but no cause was tested. The upper ranges end near the jet radius, where a boundary
+  effect is possible (hypothesis).
+
+### A4. Result for criterion 2: precision and effective coupling
+
+8 template runs per coupling value. The nominal range gives 0.1270 ± 0.0040, the value of §9, and the per-bin values of §9.
+
+| range | slope error, per bin | effective coupling, 4 bins | minus nominal | criterion 2 |
+|---|---|---|---|---|
+| N 0.048–0.380 | 2.6 / 2.0 / 3.2 / 4.4% | 0.1270 ± 0.0040 (3.2%) | – | holds |
+| U331 0.048–0.331 | 2.4 / 2.1 / 3.1 / 4.9% | 0.1263 ± 0.0039 (3.1%) | −0.0006 ± 0.0009 | holds |
+| U288 0.048–0.288 | 2.1 / 2.4 / 3.5 / 5.0% | 0.1253 ± 0.0040 (3.2%) | −0.0012 ± 0.0021 | fails |
+| U219 0.048–0.219 | 2.3 / 4.6 / 5.8 / 5.8% | 0.1225 ± 0.0056 (4.6%) | −0.0026 ± 0.0049 | fails |
+| U166 0.048–0.166 | 2.9 / 4.0 / 6.0 / 7.1% | 0.1215 ± 0.0067 (5.5%) | −0.0045 ± 0.0055 | fails |
+| L063 0.063–0.380 | 3.4 / 2.5 / 3.0 / 3.1% | 0.1285 ± 0.0043 (3.3%) | +0.0013 ± 0.0015 | holds |
+| L083 0.083–0.380 | 4.7 / 1.9 / 2.9 / 4.5% | 0.1293 ± 0.0044 (3.4%) | +0.0021 ± 0.0026 | holds |
+| L110 0.110–0.380 | 3.9 / 2.5 / 3.9 / 6.7% | 0.1301 ± 0.0051 (3.9%) | +0.0034 ± 0.0048 | fails |
+| B063 0.063–0.288 | 2.8 / 3.1 / 3.4 / 5.0% | 0.1268 ± 0.0046 (3.7%) | +0.0003 ± 0.0024 | holds |
+| B083 0.083–0.288 | 4.5 / 2.3 / 3.2 / 8.0% | 0.1283 ± 0.0044 (3.4%) | +0.0011 ± 0.0032 | fails |
+
+- Three ranges miss the 5% slope limit in the last pT bin only: U288 (5.01%), L110 (6.7%) and B083 (8.0%). U288 misses
+  it by a hair; the criterion was fixed beforehand, so it is still counted as failed. U219 and U166 miss both limits.
+- The coupling error is 3.1–3.9% in all ranges that reach at least 0.288, so "about 3%" holds there. It grows to 4.6% and
+  5.5% when the upper end drops to 0.219 and 0.166.
+- **The coupling does not depend significantly on the range.** The largest shift is −0.0045 ± 0.0055, and every shift is within
+  1σ of zero (shared bootstrap and systematics). It rises steadily as the range moves to larger R_L, from 0.1215 to 0.1301.
+- All ranges prefer a coupling below the default 0.1365. The distance is 2.4σ in the nominal range and 1.3σ in L110.
+
+### A5. Conclusion
+
+- "**Pythia 8 is above the data**, and prefers a smaller shower coupling, about 0.127" survives the range check, with
+  less significance at large R_L.
+- "**Pythia 6 agrees**" holds for the nominal range and for a lower upper end. It fails when the fit starts at
+  R_L ≥ 0.063 and ends at 0.380. It must be quoted together with the range.
+- "Slope to 2–4%, coupling to about 3%": the coupling part holds for upper ends ≥ 0.288. The slope part holds in the
+  first three pT bins there; the last bin has 3.1–8.0%.
+
+Reproduce: `python src/e3c_fit_range.py` (inputs: see [Reproduction](#reproduction)).
+
+---
+
+## B. Value against slope
+
+### B1. Criterion, fixed before the errors of the value were computed (2026-12-24)
+
+- a_value is the coupling for which the Pythia 8 templates reproduce the mean ratio over R_L 0.05–0.4,
+  a_slope the one for the slope (§9 of [e3c_feasibility.md](e3c_feasibility.md)). Both get statistical, systematic, and
+  template errors.
+- Their difference is formed inside every data replica, systematic shift, response sample and template
+  replica, so its error contains all correlations.
+- **Significant** means |a_value − a_slope| ≥ 2σ for the four pT bins combined. Below that, the
+  mismatch counts as not established and the candidate causes are listed only briefly.
+
+### B2. Result: 1.8σ, not significant by the criterion
+
+| | 375–450 | 450–550 | 550–700 | 700–1000 | 4 bins |
+|---|---|---|---|---|---|
+| a_value | 0.1319 ± 0.0028 | 0.1335 ± 0.0032 | 0.1341 ± 0.0040 | 0.1336 ± 0.0041 | **0.1330 ± 0.0030** |
+| a_slope (§9) | 0.1251 ± 0.0043 | 0.1276 ± 0.0033 | 0.1277 ± 0.0051 | 0.1278 ± 0.0072 | **0.1270 ± 0.0040** |
+| a_value − a_slope | +0.0068 ± 0.0024 | +0.0059 ± 0.0032 | +0.0064 ± 0.0066 | +0.0058 ± 0.0069 | **+0.0062 ± 0.0034** |
+| pull | +2.9 | +1.9 | +1.0 | +0.8 | **+1.8** |
+
+![value and slope](../results/figures/eec_e3c_value_slope.png)
+
+- The errors contain statistics, all systematic rows, template statistics and the linear/quadratic difference. The
+  largest one is the response model.
+- **The mismatch is not established.** Two caveats, both against reading this as "no mismatch":
+  - The first pT bin alone gives 2.9σ, and all four bins have the same sign and size.
+  - The combination uses the more conservative of two bin-to-bin correlations, as §9 does: every systematic with the same sign
+    in all bins (±0.0033). With the signs as found, which change from bin to bin for the response model, the
+    data error is ±0.0014 and the difference would be above 3σ. Which one is right is not known.
+- The size does not depend on the range: +0.0060 to +0.0091 in the ten ranges of part A, 1.1–1.9σ each.
+
+### B3. Candidate causes, briefly
+
+- **Contact terms (i, i, j): the value gets its coupling dependence from them.**
+  - Without them, the mean ratio of the Pythia 8 templates hardly changes with the coupling
+    (d ln value / d ln a = −0.01 / +0.01 / +0.04 / +0.08). The contact part alone has −0.61 to −0.73.
+    a_value is therefore a statement about the contact terms.
+  - In the data the distinct triples are lower than in Pythia 8 by 0.023–0.028 (1.0–1.8σ) and the contact terms are higher
+    by 0.026–0.033 (1.1–2.5σ). The two nearly cancel in the sum. No single coupling does both.
+  - The slope without contact terms gives 0.1317 ± 0.0056. That is closer to a_value, but also within 1σ of 0.1270.
+- **Quark/gluon fraction: not a cause.** Changing it by 0.05 moves a_value by 0.004–0.005 and a_slope by 0.003–0.004, in the same
+  direction. Removing the difference would need a change by −0.45 or more in every pT bin, which is not plausible.
+- **Normalisation to the jet pT instead of Σ pT: no answer possible.** The central values then agree (a_value 0.1285 / 0.1279 / 0.1274 /
+  0.1258, a_slope 0.1268 / 0.1248 / 0.1278 / 0.1284). But the 3% jet energy scale enters the value directly, and a_value has an
+  error of ±0.023–0.030, about four times the mismatch. The data are corrected bin by bin here, with the main errors only.
+- **Fit range: not a cause** (B2).
+- **Hadronisation: not tested further**, because the mismatch is not established. The contact terms measure how the energy is shared
+  between hadrons, so hadronisation remains a plausible hypothesis.
+
+### B4. Pythia 6 in value and slope together
+
+| data − generator, value | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| Pythia 6 | −0.028 (−7.0σ) | −0.030 (−7.4σ) | −0.031 (−6.5σ) | −0.031 (−7.7σ) |
+| Pythia 8 | +0.005 (+1.2σ) | +0.003 (+0.6σ) | +0.005 (+0.9σ) | +0.003 (+0.7σ) |
+
+- **Pythia 6 matches the slope but not the value.** Its ratio is 2.2–2.3% too high in every bin.
+- **Pythia 8 matches the value but not the slope** (−2.4 / −1.9 / −1.6 / −1.3σ, here with the Monte Carlo error included).
+- Neither generator describes both. "Pythia 6 agrees with the data" is a statement about the slope only.
+
+---
+
+## C. Quark/gluon composition in the data
+
+### C1. Groups and criterion, fixed before unfolding any group (2026-12-24)
+
+- Known at this point: generator-level quark fractions from 3 Pythia 8 runs. They rise by about
+  0.3 from |η| < 0.5 to 1.5–1.9, and do not differ between the leading and the second jet.
+- **Main comparison: |η| < 0.5 against 1.0–1.9.** Cross-checks: 0–0.5 against 1.5–1.9, 0–1.0 against 1.0–1.9.
+- **Detectable** means that the expected composition effect is ≥ 3 times the expected error (data statistics ⊕
+  non-cancelling systematics) for the four pT bins combined. Otherwise part C stops there.
+- Each |η| group gets its own response, because the tracking efficiency depends on |η|.
+- A composition effect is claimed only if the difference has the predicted sign and size, and if the
+  flavour-fixed differences between the groups in both generators are small compared with it.
+
+### C2. What the generators predict
+
+All 27 SIM files (Pythia 6, `hard_pid`) and 8 Pythia 8 runs (hard-parton tag), generator level. "Composition" is the
+difference that two groups have when both are built from the same quark-jet and gluon-jet correlators
+and differ only in the quark fraction.
+
+| quark fraction | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| Pythia 6, \|η\| < 0.5 | 0.461 | 0.491 | 0.555 | 0.640 |
+| Pythia 6, 1.0–1.5 | 0.662 | 0.707 | 0.772 | 0.841 |
+| Pythia 6, 1.5–1.9 | 0.799 | 0.830 | 0.880 | 0.928 |
+| Pythia 8, \|η\| < 0.5 | 0.453 | 0.487 | 0.529 | 0.611 |
+| Pythia 8, 1.0–1.5 | 0.600 | 0.664 | 0.726 | 0.801 |
+| Pythia 8, 1.5–1.9 | 0.735 | 0.790 | 0.842 | 0.917 |
+
+|η| < 0.5 minus 1.0–1.9:
+
+| | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| quark fraction, Pythia 6 / 8 | −0.242 / −0.185 | −0.247 / −0.207 | −0.237 / −0.218 | −0.210 / −0.201 |
+| slope, Pythia 6: total | +0.0215 ± 0.0016 | +0.0203 ± 0.0017 | +0.0225 ± 0.0023 | +0.0198 ± 0.0036 |
+| slope, Pythia 6: composition | +0.0228 | +0.0223 | +0.0218 | +0.0189 |
+| slope, Pythia 6: quark jets only | −0.0046 ± 0.0022 | −0.0022 ± 0.0024 | −0.0034 ± 0.0026 | −0.0004 ± 0.0039 |
+| slope, Pythia 6: gluon jets only | +0.0023 ± 0.0026 | −0.0015 ± 0.0030 | +0.0095 ± 0.0045 | +0.0079 ± 0.0068 |
+| slope, Pythia 8: composition | +0.0178 | +0.0197 | +0.0218 | +0.0194 |
+| half-rise [GeV], Pythia 6: total | +0.52 ± 0.03 | +0.51 ± 0.03 | +0.38 ± 0.04 | +0.32 ± 0.05 |
+| half-rise [GeV], Pythia 6: composition | +0.52 | +0.50 | +0.41 | +0.32 |
+
+- **In Pythia 6 the composition explains the whole difference between the groups**, for the slope and for the half-rise. What
+  remains at fixed flavour is small (quark jets −0.0032 ± 0.0013, gluon jets +0.0029 ± 0.0018 for the
+  slope, four bins combined).
+- Pythia 8 agrees within its larger errors (quark jets −0.0072 ± 0.0038, gluon jets −0.0059 ± 0.0050).
+- **Leading against second jet is useless for this**: the quark fractions differ by at most 0.03 (Pythia 6) and
+  0.01 (Pythia 8), and the composition effect on the slope is ≤ 0.0023. The flavour-fixed difference is larger than that.
+
+### C3. Data: the slope test is not sensitive enough
+
+Each |η| group is unfolded with its own response. "Coherent": each systematic acts on both groups
+together. "Independent": tracking, jet pT scale and resolution act on each group separately.
+
+| four pT bins combined | data | expected from composition, Pythia 6 / 8 | expected / error |
+|---|---|---|---|
+| **slope, 0–0.5 vs 1.0–1.9 (main)** | **+0.013 ± 0.001 (stat) ± 0.010** | +0.022 / +0.019 | **2.2 / 1.9** |
+| slope, 0–1.0 vs 1.0–1.9 | +0.012 ± 0.001 ± 0.006 | +0.019 / +0.016 | 3.1 / 2.6 |
+| slope, 0–0.5 vs 1.5–1.9 | +0.019 ± 0.003 ± 0.021 | +0.032 / +0.030 | 1.5 / 1.4 |
+| half-rise [GeV], main, coherent | +0.26 ± 0.13 | +0.48 / +0.49 | 3.6 / 3.7 |
+| half-rise [GeV], main, independent | +0.23 ± 0.24 | +0.46 / +0.49 | 1.9 / 2.1 |
+
+- **The main comparison misses the criterion (≥ 3), so part C stops here: no composition effect is claimed.**
+- The half-rise passes only if the scale and tracking errors cancel completely between the groups. This is not known,
+  so it does not count as a detection. Its value is 2.0σ from zero and 1.7σ below the expectation in that case.
+- All four pT bins of the main comparison have the predicted sign: +0.0175 / +0.0111 / +0.0056 / +0.0136. The
+  combined value agrees with the prediction (0.9σ) and with zero (1.3σ).
+
+**What limits it is the simulation, not the data.**
+- The statistical error of the data is 0.001. The tracking rows cancel to ≤ 0.0002, and the jet energy scale row is 0.002–0.004.
+- The response-model row is 0.008–0.015. It is the data unfolded with Pythia 8 or CR-off responses, from
+  8 and 4 runs of 50,000 events, now split by |η|. The Monte Carlo statistical error of these shifts is 0.004–0.008
+  (Pythia 8) and 0.005–0.011 (CR off), so the row is only 0.0–2.2 times its own error.
+- More Pythia 8 events for these responses could therefore make the test possible. The central values would not move, because they use
+  the GEANT4 response. Whether the row really shrinks is not known until it is done.
+
+### C4. More Pythia 8 events for the response model: plan fixed before running (2026-12-25)
+
+- **Sample:** 24 default runs (`s22*`, `s23*`, `s24*`, 8 each) instead of 8, and 24 CR-off runs (`s32*` 4, `s33*` 12, `s34*` 8)
+  instead of 4, each with 50,000 events. The size is final: no runs are added after looking at the result.
+- **What changes:** only the response-model row of the |η| groups, and the Pythia 8 prediction (24 default runs). The central
+  values, the statistics and the other rows must stay identical. Parts A and B keep the original runs.
+- **Rules, as before:** the main comparison is the slope of |η| < 0.5 against 1.0–1.9, four pT bins combined. It is *detectable* if the
+  composition effect expected from Pythia 6 and from Pythia 8 is both ≥ 3 times the error, with tracking,
+  jet pT scale and resolution treated as independent between the groups.
+- **An effect is claimed** only if it is detectable, the data difference is ≥ 2σ from zero, and it is within 2σ of both predictions.
+- The half-rise and the other two group pairs are cross-checks and cannot replace the main comparison.
+
+**Limitations.** The simplified detector model has no η dependence. SIM jets are grouped by reconstructed
+|η|, Pythia 8 jets by generated |η|.
+
+---
+
+## Reproduction
+
+```bash
+# inputs: 18 data files, 27 SIM files, detector model and Pythia 8 runs as in e3c_feasibility.md (§9 for the couplings)
+F="SIM170:1 SIM300:6 SIM470:6 SIM600:5 SIM800:3 SIM1000:2 SIM1400:2 SIM1800:2"
+P=data/interim/pythia_jets
+python src/sim_particles.py --files $F --data-files 18 --workers 2   # now also stores jet eta and pT rank
+python src/response_model.py --files $F --p8 x --stage model --workers 2
+python src/e3c_inputs.py --files $F --data-files 18 --p8 $P/nominal_s22*.npz --p8cr $P/croff_s32*.npz \
+    --gen $P/*.npz --legacy --workers 3
+python src/e3c_fit_range.py                 # A
+python src/e3c_value_slope.py               # B (jet-pT normaliser: run e3c_feasibility.py --data-files 18 first)
+python src/e3c_qg_split.py                  # C, generators
+python src/e3c_qg_split.py --stage data     # C, data
+```
+
+- `sim_particles.py` caches from before this page have no jet η and must be made again.
+- The model stage needs about 4 GB per worker. With 4 Pythia runs next to it, 15 GB were not enough.
+- Outputs: `results/tables/e3c_{fit_range,value_slope,qg_split_generator,qg_split_data}.json`.
