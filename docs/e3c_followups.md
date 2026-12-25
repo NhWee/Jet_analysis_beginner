@@ -2,12 +2,13 @@
 
 [e3c_feasibility.md](e3c_feasibility.md) measured the slope d(E3C/E2C)/d ln R_L of charged particles
 (pT > 1 GeV, Σ pT normaliser, contact terms included) with all 18 data files (§6c) and turned it into
-an effective Pythia 8 shower coupling (§9). This page checks three points left open there.
+an effective Pythia 8 shower coupling (§9). This page checks points left open there.
 
 - **A.** Does the conclusion depend on the fit range (R_L 0.05–0.4)?
 - **B.** Pythia 8 prefers a coupling of 0.127 from the slope and about 0.133 from the ratio's value.
   Is that significant, and what causes it?
 - **C.** Can the quark/gluon composition effect be seen in the data?
+- **D.** Can a calculation normalised to the jet pT be converted to the Σ pT normaliser, and how much does that depend on the generator?
 
 > The coupling on this page is `TimeShower:alphaSvalue` of Pythia 8, a generator parameter. It is
 > **not** α_s(m_Z) and is not to be compared with CMS arXiv:2402.13864.
@@ -318,6 +319,79 @@ Main comparison per bin: +0.0175 ± 0.0039 / +0.0111 ± 0.0071 / +0.0056 ± 0.00
 
 **Limitations.** The simplified detector model has no η dependence. SIM jets are grouped by reconstructed
 |η|, Pythia 8 jets by generated |η|.
+
+---
+
+## D. Converting the normaliser: jet pT to Σ pT
+
+### D1. Definitions and criteria, fixed before any conversion factor was computed (2026-12-25)
+
+**Why.** The measurement uses z = pT / Σ pT (selected charged particles). Existing calculations divide by the jet or total energy
+([e3c_feasibility.md](e3c_feasibility.md) §7, item 3). If the conversion between the two can be taken from a generator, and
+depends little on which one, such a calculation could still be used. The target for the theory error is about 2.6% of the slope
+(3.2% on the shower coupling times d ln slope / d ln a = 0.82).
+
+This is a generator study. It is not a theory calculation and not an α_s extraction.
+
+**Conversion factor**, per R_L bin and jet-pT bin, generator level, charged pT > 1 GeV, contact terms included:
+
+> C(R_L) = (E3C/E2C with Σ pT) / (E3C/E2C with jet pT)
+
+**The jet pT is the same quantity in both generators** (checked on particles before computing any C):
+
+| | Pythia 6 (MOD SIM, GEN) | Pythia 8 (`pythia_jets.py`) |
+|---|---|---|
+| jet pT | matched GEN jet; equals the vector sum of all stored GEN particles, ratio 1.00000 ± 0.00000 (SIM170) | anti-kT jet of all visible particles, equal to their vector sum |
+| neutral particles | included (γ 28%, K0L 4.2%, n 6.3% of the jet pT) | included (27%, 4.3%, 6.3%) |
+| neutrinos | not included | not included |
+| K0S, Λ | decayed: mass peaks of 0.58 K0S → ππ and 0.26 Λ → pπ per jet | decayed: 0.62 and 0.24 |
+| particle threshold in the jet pT | none | pT > 0.2 GeV |
+
+- The 0.2 GeV threshold lowers the jet pT by 0.07% (measured on Pythia 6). As a check, Pythia 6 is also evaluated
+  with this threshold.
+- MOD SIM jets are selected at reconstructed pT > 375 GeV, so the bin 375–450 GeV lacks jets that were reconstructed too low.
+  Check: the same loss is imitated one bin higher (450–550 GeV, reconstructed pT > 450 GeV) and the change of C is quoted.
+  If that change is as large as the Pythia 6–8 difference in the first bin, the first bin cannot be attributed to the generator.
+
+**Two versions of the slope**, never mixed. With the jet pT the whole ratio is multiplied by about f = Σ pT / pT_jet ≈ 0.6, so
+the slope shrinks with it even if the shape is unchanged.
+1. *With size*: slope of C · R_jet.
+2. *Shape only*: every ratio is divided by its own plain mean over the bins of the fit range before the fit. CMS leaves the size
+   of the theory free in each pT bin and uses only the shape.
+
+**Generator dependence.** C of generator A is applied to the jet-pT ratio of generator B, and the slope is compared with B's own
+Σ pT slope: δ(A→B) = slope(C_A · R_jet,B) / slope(R_Σ,B) − 1. All ordered pairs of Pythia 6 (27 SIM files), Pythia 8 default (8 runs)
+and Pythia 8 CR off (4 runs).
+
+**Coupling dependence.** C of the default coupling is applied to the jet-pT ratios of the templates × 0.8–1.2 (§9, 8 runs each).
+The converted templates replace the true ones in the fit of the effective coupling. The bias is the difference of the two results,
+for the unfolded data and for true couplings of × 0.8–1.2.
+
+**Quark/gluon.** C for quark and for gluon jets, and the shift of the converted slope when the quark fraction assumed in C is wrong by 0.05.
+
+**Fit ranges:** N (0.048–0.380) and U288 (0.048–0.288) of part A, and no others. The fit weights are the bootstrap errors of the
+unfolded data ratio (§9), the same for every curve.
+
+**Errors.** Event bootstrap, 200 replicas. Both normalisers use the same event weights, so their correlation is kept.
+
+**Verdict**, separately for the two versions and the two ranges, from the largest |δ| over the four pT bins and all pairs:
+
+| largest \|δ\| | verdict |
+|---|---|
+| ≤ 0.9% (a third of 2.6%) | conversion error negligible |
+| 0.9–2.6% | usable, but needs an error term |
+| > 2.6% | method not suitable |
+
+- The same is done with the upper limit \|δ\| + 1.96 σ. If it falls in a worse class, the verdict is quoted as "not resolved" between the two.
+- A pair with \|δ\| < 2σ in a bin is called "not distinguished" there, and the limit is given.
+- The largest of many noisy numbers is biased upwards. The mean over the four pT bins with the weights of §9 (0.26 / 0.46 / 0.19 / 0.09)
+  is quoted next to it. It does not decide the verdict.
+- The coupling bias is judged against the total error of the measurement, 0.0040.
+
+**Known beforehand:** f ≈ 0.6; the jet-pT couplings of part B3; the slopes of §3 and §9. Not known: C itself or its slope in any sample.
+
+**Limitation known beforehand.** Pythia 6 and Pythia 8 both use string hadronisation. Their difference can be smaller than the real model
+dependence.
 
 ---
 
