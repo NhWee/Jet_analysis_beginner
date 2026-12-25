@@ -110,3 +110,24 @@ def test_null_test_by_hand():
     # sd of (+1, -1) with ddof 1 is sqrt(2): chi2 = 4 / 2; largest |delta| of the centred replicas is 1
     assert chi2[0] == pytest.approx(2) and med == 1 and prob == 1
     assert N.null_test(r * 0.01)[2] == 0
+
+
+def _reps(value, err):
+    """Two replicas at value +- err / sqrt(2): their sd (ddof 1) is err."""
+    v, e = np.asarray(value, float), np.asarray(err, float) / np.sqrt(2)
+    return np.array([v, v + e, v - e])
+
+
+def test_joint_verdict():
+    def j(v, e):
+        return N.joint_verdict(_reps(v, e))
+    # weights 0.46 / 0.19 / 0.09 over 0.74; the first bin does not count
+    r = j([0.5, 0.0074, 0.0074, 0.0074], [0.1, 0.005, 0.005, 0.005])
+    assert r["mean"] == pytest.approx(0.0074) and r["mean_err"] == pytest.approx(0.005)
+    assert r["chi2"] == pytest.approx(0, abs=1e-12) and r["verdict"] == N.CLASSES[1]
+    assert j([0, 0, 0, 0], [1, 0.004, 0.004, 0.004])["verdict"] == N.CLASSES[0]
+    assert j([0, 0.02, 0.02, 0.02], [1, 0.005, 0.005, 0.005])["verdict"] == "not resolved"
+    assert j([0, 0.04, 0.04, 0.04], [1, 0.005, 0.005, 0.005])["verdict"] == N.CLASSES[2]
+    # +2%, -3%, -4% cancel in the mean but not in the chi2
+    r = j([0, 0.02, -0.03, -0.04], [1, 0.005, 0.005, 0.005])
+    assert abs(r["mean"]) < 0.001 and r["p"] < 0.05 and r["verdict"] == "not resolved"

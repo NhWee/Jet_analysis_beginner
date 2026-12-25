@@ -507,6 +507,46 @@ linear dependence of C on the coupling cancels in the mean.
 - CR off has only 4 runs. Its errors are the largest.
 - This is a generator study. It is not a theory calculation and not an α_s extraction.
 
+### D6. More Pythia 8 runs: plan and criteria fixed before running (2026-12-25)
+
+**Sample.** 62 new default runs of 50,000 events: `s230000`–`s230700`, `s240000`–`s240700` (the runs of §C4) and `s250000`–`s254500`, steps of 100.
+- The verdict uses **only these 62 runs**, because the first 8 (`s22*`) and their 2.2σ in the last bin are already known. All 70 together are quoted next to it.
+- The number is final. No runs are added after looking at the result. Pythia 6, the fit weights, both ranges and both versions stay as in §D1.
+- C of a new run has not been looked at. (The runs of §C4 were used before for the Σ pT slope of the |η| groups only.)
+
+**Quantity.** δ(Pythia 8 → Pythia 6) in the three bins 450–550, 550–700 and 700–1000 GeV, and their mean m with the weights of §9 (0.46 / 0.19 / 0.09,
+renormalised). The combined slope or coupling is made with such weights, so m is the error that a wrong C would cause there.
+- **The first bin is not in the verdict.** Pythia 6 lacks the jets with reconstructed pT < 375 GeV: 47% at the threshold, 5% at 413 GeV, below 2% above 428 GeV
+  (read off one bin higher). It is quoted, and tested with 430–450 GeV, where the loss is small, in both generators.
+
+**Verdict**, for each version and range:
+
+| condition | verdict |
+|---|---|
+| \|m\| + 1.96 σ ≤ 0.9% | negligible |
+| ≤ 2.6% | usable, but needs an error term |
+| \|m\| − 1.96 σ > 2.6% | not suitable |
+| otherwise | not resolved |
+
+- The bins must agree with each other: if the χ² of the three δ around their inverse-variance mean has p < 0.05 (2 degrees of freedom), or one bin has
+  \|δ\| − 1.96 σ > 2.6%, "negligible" and "usable" are replaced by "not resolved". This prevents a cancellation from passing.
+- The overall verdict is the worst of the four cases (not suitable, then not resolved, usable, negligible).
+
+**Expected power**, from the replicas of D3 with the Pythia 8 part scaled by 8/62 (their scatter only, not their central values):
+
+| | σ per bin, 450–550 / 550–700 / 700–1000 | σ of m | chance of \|m\| + 1.96 σ ≤ 2.6% if the truth is 0 / 1 / 2 / 2.6% |
+|---|---|---|---|
+| N | 0.7 / 1.0 / 1.5% | 0.52% | 99.8 / 87 / 21 / 2.5% |
+| U288 | 0.8 / 1.1 / 1.7% | 0.61% | 98 / 75 / 17 / 2.5% |
+
+- The agreement condition lowers the first number by up to 5 points per case.
+- "Negligible" cannot be reached: 1.96 σ is already 1.0–1.2%.
+- **D5 was too optimistic about the last bin.** Its error also has a Pythia 6 part (0.9–1.0%), which more Pythia 8 runs do not reduce. The bin alone
+  will reach about 1.5%, not 1.2%.
+
+**Also quoted, without deciding the verdict:** the coupling bias with C of the 62 runs, and CR off (still 4 runs) against them. String hadronisation in both generators remains the main
+limitation: a good result would only cover the differences between Pythia 6 and Pythia 8.
+
 ---
 
 ## Reproduction

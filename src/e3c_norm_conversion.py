@@ -21,7 +21,8 @@ Stages:
             and the data are needed, not the detector model; same functions and random numbers as
             e3c_followups.unfold, so the documented data slopes must come out;
   analysis  the numbers and the figure;
-  posthoc   checks added after the result was known (§D4).
+  posthoc   checks added after the result was known (§D4);
+  more-inputs, more   the 62 further default runs of §D6, with the criteria fixed there.
 
 Usage (inputs: docs/e3c_followups.md, Reproduction):
   python src/e3c_norm_conversion.py --stage inputs weights --workers 3
@@ -407,6 +408,110 @@ def posthoc():
     return out
 
 
+MORE_P8 = ("s23*", "s24*", "s25*")                   # §D6: 8 + 8 + 46 default runs
+N_MORE = 62
+JOINT_WEIGHTS = np.array([0.0, 0.46, 0.19, 0.09]) / 0.74       # §9 weights without the first bin
+EDGE_PT = (430.0, 450.0)                             # part of the first bin with < 2% selection loss
+
+
+def joint_verdict(x):
+    """Verdict of §D6 from replicas of delta, (B, 4); the first pT bin is ignored."""
+    from scipy.stats import chi2
+    d, e = (a[1:] for a in E.val_err(x))
+    m, em = (float(a) for a in E.val_err(x @ JOINT_WEIGHTS))
+    w = 1 / e**2
+    c2 = float(np.sum(w * (d - np.sum(w * d) / w.sum()) ** 2))
+    p = float(chi2.sf(c2, 2))
+    agree = p >= 0.05 and not np.any(np.abs(d) - 1.96 * e > LIMITS[1])
+    upper, lower = abs(m) + 1.96 * em, abs(m) - 1.96 * em
+    if lower > LIMITS[1]:
+        v = CLASSES[2]
+    elif upper > LIMITS[1] or not agree:
+        v = "not resolved"
+    else:
+        v = CLASSES[0] if upper <= LIMITS[0] else CLASSES[1]
+    return {"mean": m, "mean_err": em, "upper": upper, "chi2": c2, "p": p, "verdict": v}
+
+
+def edge_file(path):
+    """Sums of one file for EDGE_PT only (stored in the first pT bin)."""
+    path = pathlib.Path(path)
+    out = CACHE / f"edge_{path.name}"
+    if out.exists():
+        return path.name
+    d = np.load(path)
+    k = (("g_n", "g_pt", "g_eta", "g_phi", "g_charge", "gen_pt", "weight", "event_key") if "g_n" in d.files else
+         ("n_ch", "pt", "eta", "phi", "charge", "jet_pt", "jet_w", "jet_event"))
+    g = E._parts(*(d[x] for x in k[:5]))
+    jpt, w = d[k[5]], d[k[6]]
+    m = (jpt >= EDGE_PT[0]) & (jpt < EDGE_PT[1])
+    g = g[m]
+    g = g[g.pt > U.PT_MIN]
+    h2, h3d, h3c = fastresp.per_jet_histograms(g, U.BINS)
+    lv = {"all": (h2, h3d + h3c, E.ak.to_numpy(E.ak.sum(g.pt, axis=1)).astype(float), np.zeros(m.sum(), int), jpt[m])}
+    acc = E.accumulate(lv, w[m], E._seed(path.name, "edge-boot"), n_boot=N_BOOT, event=E.event_index(d[k[7]][m]))
+    extra = {"orig_total_weight": float(d["orig_total_weight"])} if "g_n" in d.files else {}
+    I._save(out, **{f"all__{a}": v for a, v in acc["all"].items()}, **extra)
+    return path.name
+
+
+def more_analysis():
+    """§D6: the 62 new default runs against Pythia 6."""
+    fw, runs = fit_weights(), template_runs()
+    new = [p for x in MORE_P8 for p in sorted(CACHE.glob(f"sums_nominal_{x}.npz"))]
+    old = sorted(CACHE.glob("sums_nominal_s22*.npz"))
+    if len(new) != N_MORE or len(old) != 8:
+        raise SystemExit(f"need {N_MORE} new and 8 old default runs, found {len(new)} and {len(old)}")
+    s6 = load_sums(*sim_files("sums_"))
+    s8 = {"62 new runs": load_sums(new), "all 70 runs": load_sums(new + old)}
+    e6 = load_sums(*sim_files("edge_"))["all"]
+    e8 = load_sums([CACHE / p.name.replace("sums_", "edge_") for p in new])["all"]
+    cr = load_sums(sorted(CACHE.glob("sums_croff_s32*.npz")))["all"]
+    T = {a: load_sums(p)["all"] for a, p in runs.items()}
+    al = np.array(list(T))
+    ts, tj = (np.array([E.ratio(s, n) for s in T.values()]) for n in ("", "j"))
+    out: dict = {"n_runs": len(new)}
+    for name in RANGES:
+        W, V = F.slope_matrix(fw["sig"], *limits(name)), F.value_matrix(*limits(name))
+        for lab, sh in (("size", False), ("shape", True)):
+            def dl(c, s):
+                return transfer(W, V, c, E.ratio(s, "j"), E.ratio(s), sh)       # noqa: B023
+            r: dict = {}
+            for k, s in s8.items():
+                C = conversion(s["all"])
+                x = dl(C, s6["all"])
+                r[k] = {"delta": ve4(x), "joint": joint_verdict(x),
+                        "quark": ve4(dl(conversion(s["quark"]), s6["quark"])),
+                        "gluon": ve4(dl(conversion(s["gluon"]), s6["gluon"])),
+                        "slope change": ve4(slopes(W, V, E.ratio(s["all"]), sh)
+                                            / slopes(W, V, E.ratio(s["all"], "j"), sh) - 1),
+                        "CR off -> default": ve4(dl(conversion(cr), s["all"])),
+                        "bias": coupling_bias(W, V, al, ts, C[None] * tj, slopes(W, V, fw["ratio"], sh), sh)}
+            one = np.array([dl(conversion(load_sums([p])["all"]), s6["all"]) for p in new])     # calibration
+            v, e = one[:, 0], one[:, 1:].std(1, ddof=1)
+            m = (v / e**2).sum(0) / (1 / e**2).sum(0)
+            r["single runs, chi2 (61 per bin)"] = (((v - m) / e) ** 2).sum(0)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                r["430-450 GeV"] = [float(a[0]) for a in E.val_err(dl(conversion(e8), e6))]
+            out[f"{name} {lab}"] = r
+            print(f"\n[{name} {lab}]")
+            for k in s8:
+                q = r[k]
+                print(f"  {k}: delta % {_p(q['delta'])}\n     joint {q['joint']}")
+                for z in ("quark", "gluon", "slope change", "CR off -> default"):
+                    print(f"     {z}: % {_p(q[z])}")
+                print("     coupling bias x1e4", _p(q["bias"]["bias"], 1e4, 1))
+                for a, z in q["bias"]["pseudo"].items():
+                    print(f"        pseudo-data at {a}: {_p(z, 1e4, 1)}")
+            print("  430-450 GeV: % {:+.2f}±{:.2f}".format(*(100 * np.array(r["430-450 GeV"]))),
+                  "| single runs chi2", r["single runs, chi2 (61 per bin)"].round(1))
+    rank = [CLASSES[2], "not resolved", CLASSES[1], CLASSES[0]]
+    out["overall"] = min((out[f"{n} {x}"]["62 new runs"]["joint"]["verdict"] for n in RANGES for x in ("size", "shape")),
+                         key=rank.index)
+    print("\nOVERALL:", out["overall"])
+    return out
+
+
 def _p(d, scale=100.0, n=2):
     return (" ".join(f"{a * scale:+.{n}f}±{b * scale:.{n}f}" for a, b in zip(d["value"], d["err"]))
             + f" | mean {d['mean'] * scale:+.{n}f}±{d['mean_err'] * scale:.{n}f}")
@@ -447,7 +552,7 @@ def report(out):
 # ------------------------------------------------------------------------------ main
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--stage", nargs="+", choices=("inputs", "weights", "analysis", "posthoc"), default=["analysis"])
+    ap.add_argument("--stage", nargs="+", choices=("inputs", "weights", "analysis", "posthoc", "more-inputs", "more"), default=["analysis"])
     ap.add_argument("--workers", type=int, default=3)
     args = ap.parse_args()
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -469,6 +574,11 @@ def main() -> int:
         W = F.slope_matrix(fw["sig"], *limits("N"))
         print("n_iter", fw["n_iter"], "data slope", F.apply(W, fw["ratio"]).round(4), "±",
               np.nanstd(F.apply(W, fw["boot"]), 0, ddof=1).round(4))
+    if "more-inputs" in args.stage:
+        new = [str(p) for x in MORE_P8 for p in sorted(F.PYTHIA.glob(f"nominal_{x}.npz"))]
+        with ProcessPoolExecutor(args.workers) as ex:
+            for f in [ex.submit(fn, p) for fn, ps in ((gen_file, new), (edge_file, sim + new)) for p in ps]:
+                f.result()
     if "analysis" in args.stage:
         out = analyse()
         report(out)
@@ -476,6 +586,8 @@ def main() -> int:
         plot(out)
     if "posthoc" in args.stage:
         X._dump(posthoc(), "e3c_norm_conversion_posthoc.json")
+    if "more" in args.stage:
+        X._dump(more_analysis(), "e3c_norm_conversion_more.json")
     return 0
 
 
