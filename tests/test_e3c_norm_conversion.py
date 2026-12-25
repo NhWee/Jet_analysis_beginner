@@ -101,3 +101,12 @@ def test_coupling_bias_of_a_known_distortion():
     # shape only: the same slopes divided by the common mean 1.3
     r = N.coupling_bias(W, V, al, rs, conv, np.full(4, 0.18 / 1.3), True)
     np.testing.assert_allclose(r["bias"]["value"], -0.0025, atol=1e-5)
+
+
+def test_null_test_by_hand():
+    # one pair; result 2 and 0 ... with replicas scattering by +-1 around it
+    r = np.array([[[2.0, 0, 0, 0], [3, 1, 1, 1], [1, -1, -1, -1]]])
+    chi2, med, prob = N.null_test(r)
+    # sd of (+1, -1) with ddof 1 is sqrt(2): chi2 = 4 / 2; largest |delta| of the centred replicas is 1
+    assert chi2[0] == pytest.approx(2) and med == 1 and prob == 1
+    assert N.null_test(r * 0.01)[2] == 0

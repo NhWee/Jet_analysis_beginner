@@ -20,11 +20,12 @@ Stages:
   weights   the fit weights of §9: bootstrap errors of the unfolded data ratio. Only the GEANT4 response
             and the data are needed, not the detector model; same functions and random numbers as
             e3c_followups.unfold, so the documented data slopes must come out;
-  analysis  the numbers and the figure.
+  analysis  the numbers and the figure;
+  posthoc   checks added after the result was known (§D4).
 
 Usage (inputs: docs/e3c_followups.md, Reproduction):
   python src/e3c_norm_conversion.py --stage inputs weights --workers 3
-  python src/e3c_norm_conversion.py --stage analysis
+  python src/e3c_norm_conversion.py --stage analysis posthoc
 Output: results/tables/e3c_norm_conversion.json, results/figures/eec_e3c_norm_conversion.png
 """
 
@@ -345,6 +346,67 @@ def analyse():
     return out
 
 
+def null_test(reps):
+    """What the bootstrap says about delta = 0. ``reps``: (n_pairs, B, 4), replica 0 is the result.
+
+    chi2 of the four pT bins per pair, and the distribution of the largest |delta| over pairs and bins if
+    the true differences were zero (replicas centred on the result): (median, probability above LIMITS[1]).
+    """
+    d = reps[:, 1:] - reps[:, :1]
+    chi2 = np.sum((reps[:, 0] / d.std(1, ddof=1)) ** 2, -1)
+    m = np.abs(d).max(axis=(0, 2))
+    return chi2, float(np.median(m)), float(np.mean(m > LIMITS[1]))
+
+
+def posthoc():
+    """Checks added after the result of §D1 was known; they do not change its verdict (§D4).
+
+    C of the default coupling is replaced by the mean of C over the five couplings. They are symmetric
+    around the default, so a linear dependence on the coupling drops out and five times more events
+    contribute. Also: null distribution of the largest |delta|, and the spread of the single runs.
+    """
+    fw, runs = fit_weights(), template_runs()
+    T = {a: load_sums(p) for a, p in runs.items()}
+    al = np.array(list(T))
+    if abs(al.mean() - F.ALPHA0) > 1e-9:
+        raise SystemExit("couplings are not symmetric around the default")
+    ts, tj = (np.array([E.ratio(s["all"], n) for s in T.values()]) for n in ("", "j"))
+    cm = (ts / tj).mean(0)
+    G = {"Pythia 6": load_sums(*sim_files("sums_"))["all"], "Pythia 8": T[F.ALPHA0]["all"],
+         "Pythia 8 CR off": load_sums(sorted(CACHE.glob("sums_croff_s32*.npz")))["all"]}
+    single = [load_sums([p])["all"] for p in runs[F.ALPHA0]]
+    out: dict = {}
+    for name in RANGES:
+        W, V = F.slope_matrix(fw["sig"], *limits(name)), F.value_matrix(*limits(name))
+        for lab, sh in (("size", False), ("shape", True)):
+            def dl(c, s):
+                return transfer(W, V, c, E.ratio(s, "j"), E.ratio(s), sh)       # noqa: B023
+            pairs = [(a, b) for a in G for b in G if a != b]
+            chi2, med, prob = null_test(np.array([dl(conversion(G[a]), G[b]) for a, b in pairs]))
+            x = np.array([dl(conversion(s), G["Pythia 6"]) for s in single])
+            v, e = x[:, 0], x[:, 1:].std(1, ddof=1)
+            mean = (v / e**2).sum(0) / (1 / e**2).sum(0)
+            b = coupling_bias(W, V, al, ts, cm[None] * tj, slopes(W, V, fw["ratio"], sh), sh)
+            out[f"{name} {lab}"] = {
+                "chi2 (4 bins)": {f"{a} -> {b_}": float(c) for (a, b_), c in zip(pairs, chi2)},
+                "largest |delta| if the truth were 0: median": med, "probability above the upper limit": prob,
+                "single runs -> Pythia 6, chi2 (7 per bin)": (((v - mean) / e) ** 2).sum(0),
+                "mean C -> Pythia 6": ve4(dl(cm, G["Pythia 6"])),
+                "mean C -> Pythia 8 CR off": ve4(dl(cm, G["Pythia 8 CR off"])),
+                "bias": b}
+            r = out[f"{name} {lab}"]
+            print(f"\n[{name} {lab}]")
+            for k, z in r.items():
+                if k == "bias":
+                    print("  mean C, data: bias x1e4", _p(z["bias"], 1e4, 1), "; sensitivity",
+                          z["sensitivity"].round(3), "->", z["sensitivity_converted"].round(3))
+                    for a, q in z["pseudo"].items():
+                        print(f"     pseudo-data at {a}: bias x1e4 {_p(q, 1e4, 1)}")
+                else:
+                    print(f"  {k}:", "% " + _p(z) if "->" in k and isinstance(z, dict) else z)
+    return out
+
+
 def _p(d, scale=100.0, n=2):
     return (" ".join(f"{a * scale:+.{n}f}±{b * scale:.{n}f}" for a, b in zip(d["value"], d["err"]))
             + f" | mean {d['mean'] * scale:+.{n}f}±{d['mean_err'] * scale:.{n}f}")
@@ -385,7 +447,7 @@ def report(out):
 # ------------------------------------------------------------------------------ main
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--stage", nargs="+", choices=("inputs", "weights", "analysis"), default=["analysis"])
+    ap.add_argument("--stage", nargs="+", choices=("inputs", "weights", "analysis", "posthoc"), default=["analysis"])
     ap.add_argument("--workers", type=int, default=3)
     args = ap.parse_args()
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -412,6 +474,8 @@ def main() -> int:
         report(out)
         X._dump(out, "e3c_norm_conversion.json")
         plot(out)
+    if "posthoc" in args.stage:
+        X._dump(posthoc(), "e3c_norm_conversion_posthoc.json")
     return 0
 
 
