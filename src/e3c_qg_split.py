@@ -13,8 +13,11 @@ A and B:
 
 Stage ``data`` unfolds each |eta| group with its own response and compares.
 
-Usage (after e3c_inputs.py): python src/e3c_qg_split.py [--stage data]
-Output: results/tables/e3c_qg_split_<stage>.json
+``--more-p8`` uses 24 default and 24 CR-off Pythia 8 runs instead of 8 and 4 (docs/e3c_followups.md §C4).
+Only the response-model row and the Pythia 8 prediction depend on them.
+
+Usage (after e3c_inputs.py): python src/e3c_qg_split.py [--stage data] [--more-p8]
+Output: results/tables/e3c_qg_split_<stage>[_morep8].json
 """
 
 from __future__ import annotations
@@ -34,6 +37,15 @@ import unfold_e3c as X  # noqa: E402
 from halfrise_study import half_rise  # noqa: E402
 
 KEYS = ("S2", "S3", "W", "WPT")
+MORE_P8 = {"nominal": ("s22*", "s23*", "s24*"), "croff": ("s32*", "s33*", "s34*")}      # §C4
+
+
+def more_runs(kind):
+    """The 24 Pythia 8 runs of §C4 of one kind; refuses an incomplete set."""
+    ps = [p for x in MORE_P8[kind] for p in sorted(F.PYTHIA.glob(f"{kind}_{x}.npz"))]
+    if len(ps) != 24:
+        raise SystemExit(f"--more-p8 needs 24 {kind} runs, found {len(ps)}")
+    return ps
 
 
 def add(*sums):
@@ -90,9 +102,9 @@ GROUPS = {"|eta| 0-0.5 vs 1.5-1.9": (("eta0",), ("eta3",)),
           "second vs leading jet": (("rank1",), ("rank0",))}
 
 
-def generator(sig):
+def generator(sig, more_p8=False):
     W = F.slope_matrix(sig, *X.FIT_RANGE)
-    groups = F.template_groups(("nominal_s22*",))
+    groups = F.template_groups(tuple(f"nominal_{x}" for x in MORE_P8["nominal"]) if more_p8 else ("nominal_s22*",))
     src = {"Pythia 6": F.sim_gen_sum, "Pythia 8": lambda lv: F.gen_sum(groups[F.ALPHA0], lv)}
     out = {}
     for gname, get in src.items():
@@ -133,15 +145,18 @@ def difference_rows(sa, sb, independent):
     return out
 
 
-def data_groups(D=None):
+def data_groups(D=None, more_p8=False):
     """Unfold every |eta| group with its own response; the event weights are shared."""
     inc = F.unfold(True)
     out = {}
     for cats in sorted({c for v in CATS.values() for c in v} | {(1,), (2,)}):
-        p = F.CACHE / f"unfolded_contact_eta{''.join(map(str, cats))}.npz"
+        tag = f"contact_eta{''.join(map(str, cats))}" + ("_morep8" if more_p8 else "")
+        p = F.CACHE / f"unfolded_{tag}.npz"
         if D is None and not p.exists():
             D = F.load_data(True)
-        out[cats] = F.unfold(True, cats, n_iter=inc.n_iter, D=D, sig=inc.sig)
+        S = (F.load_responses(True, cats, more_runs("nominal"), more_runs("croff"))
+             if more_p8 and not p.exists() else None)
+        out[cats] = F.unfold(True, cats, n_iter=inc.n_iter, D=D, S=S, sig=inc.sig, tag=tag)
     return inc, out
 
 
@@ -163,8 +178,8 @@ def compare_data(ua, ub, W, mpt, independent):
     return out
 
 
-def data_stage(gen):
-    inc, un = data_groups()
+def data_stage(gen, more_p8=False):
+    inc, un = data_groups(more_p8=more_p8)
     W = F.slope_matrix(inc.sig, *X.FIT_RANGE)
     mean_pt = {}
     for c in un:
@@ -233,16 +248,18 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--stage", choices=("generator", "data"), default="generator")
+    ap.add_argument("--more-p8", action="store_true", help="24 + 24 Pythia 8 runs (§C4)")
     args = ap.parse_args()
+    sfx = "_morep8" if args.more_p8 else ""
     # fit weights: bootstrap errors of the unfolded inclusive data
-    out = generator(F.unfold(True).sig)
+    out = generator(F.unfold(True).sig, args.more_p8)
     if args.stage == "generator":
         report_generator(out)
-        X._dump(out, "e3c_qg_split_generator.json")
+        X._dump(out, f"e3c_qg_split_generator{sfx}.json")
     else:
-        res = data_stage(out)
+        res = data_stage(out, args.more_p8)
         report_data(res)
-        X._dump(res, "e3c_qg_split_data.json")
+        X._dump(res, f"e3c_qg_split_data{sfx}.json")
     return 0
 
 
