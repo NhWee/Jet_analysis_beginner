@@ -7,7 +7,7 @@
 
 | # | 상태 | 비고 |
 |---|---|---|
-| A1 테스트 | ✅ | `tests/` 142개, 약 20초. `python -m pytest -q tests` |
+| A1 테스트 | ✅ | `tests/` 150개, 약 20초. `python -m pytest -q tests` |
 | A2 CI | ✅ | `.github/workflows/tests.yml`: pytest + toy tier 분석 + Pythia 검증(소규모) |
 | A3 lock 파일 | ✅ | pip: `requirements.txt`. conda: `environment.lock.yml` (linux-64, micromamba 로 생성 후 그 파일로 새 환경을 만들어 검증). conda 경로 검증 중 Python 3.11 numpy 다운그레이드와 conda-forge Pythia 버전 차이를 찾아 수정 |
 | A4 Pythia 검증 | ✅ | PASS, 결과는 [pythia_validation_results.md](pythia_validation_results.md). sample register P8-001/002 |
@@ -70,6 +70,7 @@ E3C/E2C 타당성 점검 ✅ [e3c_feasibility.md](e3c_feasibility.md) (α_s 추�
   - fit 범위 10개: "Pythia 8 이 데이터보다 높다" 는 9개에서 유지. **"Pythia 6 이 맞다" 는 아래쪽 끝을 0.063 이상으로 올리고 위쪽을 0.38 에 두면 깨짐** (최대 2.9σ). 위쪽을 CMS 방식(0.288)으로 낮추면 유지. 결합상수는 범위에 따라 0.1215–0.1301, 이동은 모두 1σ 이내
   - 값–기울기 결합상수 차이 0.0062 ± 0.0034 (1.8σ): 정한 기준(2σ)에 못 미침. 단 첫 bin 만 2.9σ, bin 간 상관 처리에 따라 달라짐. 값의 결합상수 의존성은 거의 전부 contact 항에서 옴. **Pythia 6 은 기울기는 맞지만 값은 2.2–2.3% 높음 (6.5–7.7σ)**
   - q/g: |η| < 0.5 와 1.0–1.9 의 쿼크 비율 차이 약 0.2. 응답 모형용 Pythia 8 을 8+4 → 24+24 회로 늘린 뒤(규칙은 실행 전 고정) 기울기 차이 **+0.0145 ± 0.0047 (3.1σ)**, 조성 예상 +0.022 / +0.019 와 2σ 안에서 일치. 증거는 대부분 첫 pT bin 에서 옴 (나머지 세 bin 은 1.2σ)
+- **jet pT → ΣpT 정규화 환산** (2026-12-25, [e3c_followups.md](e3c_followups.md) D): 환산이 기울기를 약 80%, 모양만으로도 24% 키움. 생성기 간 차이는 정해 둔 규칙으로 "부적합" 이지만, 차이가 0 이어도 97% 이상 그렇게 나오는 검정이었음 (통계 부족) → **미결**. 사후 점검(템플릿 40 run 평균)에서는 450–700 GeV 의 Pythia 6–8 차이 95% 상한 2–2.5%. 결합상수 편향은 측정 오차 0.0040 보다 작음 (모양 −0.0003 ± 0.0003). 다음: Pythia 8 약 70 run 과 Herwig (conda-forge 에 있음)
 
 다음 할 일 (E3C): 이론 예측 조건 상의 (7 TeV, R = 0.5, charged, ΣpT 정규화, contact 항, pT 구간; 근거: 기울기 2–4% ≈ 생성기 결합상수 약 3%). 응답 모형 항 축소 (Herwig/Sherpa + 간이 모형). 다른 샤워·tune 의 α_s 템플릿.
 

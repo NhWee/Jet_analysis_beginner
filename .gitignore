@@ -89,5 +89,6 @@ runs/
 !results/figures/eec_e3c_fit_range.png
 !results/figures/eec_e3c_value_slope.png
 !results/figures/eec_e3c_qg_split.png
+!results/figures/eec_e3c_norm_conversion.png
 # per-seed Pythia 8 charged tables' figures (mod2011_ch1_s*): regenerated inputs of unfold_mod.py, not referenced by docs
 results/figures/eec_pythia_*_mod2011_ch1_s*.png

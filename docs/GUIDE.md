@@ -654,7 +654,7 @@ seed 12345 로 돌렸을 때 반드시 같아야 하는 숫자다. 하나라도 
 
 | 단계 | 명령 | 확인할 숫자 |
 |---|---|---|
-| 1 | `pytest -q tests` | `142 passed` |
+| 1 | `pytest -q tests` | `150 passed` |
 | 4 | `tier_analyses.py --n-events 2000` | jets 3237, n 4.85, R₃₂ 0.151, ⟨n_const⟩ 14.8, trimming −18.8% |
 | 5 | `validate_eec_pythia.py --n-events 2000` | 1785 jets, ⟨pT⟩ 139.2, ⟨n_const⟩ 26.8, peak 0.102 |
 | 5 | `... --n-events 10000 --compare-hadronisation` | 9129 jets, 모양 비 1.19 / 0.28 |

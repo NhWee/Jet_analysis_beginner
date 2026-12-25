@@ -393,6 +393,120 @@ unfolded data ratio (§9), the same for every curve.
 **Limitation known beforehand.** Pythia 6 and Pythia 8 both use string hadronisation. Their difference can be smaller than the real model
 dependence.
 
+### D2. Inputs reproduced (2026-12-25)
+
+- Fit weights: rebuilt from the GEANT4 response of the 27 SIM files and the 18 data files, without the detector model. The data slope
+  comes out as 0.1962 ± 0.0004 / 0.1877 ± 0.0005 / 0.1749 ± 0.0013 / 0.1581 ± 0.0026, as in §6c. They are therefore the weights of §9.
+- Σ pT slopes: Pythia 8 0.2097 / 0.1965 / 0.1846 / 0.1680, identical to §9. Pythia 6 0.1952 / 0.1831 / 0.1687 / 0.1502 with these
+  weights; with its own weights it agrees with §3 to 0.0006.
+- GEN jet pT = vector sum of all GEN particles holds for every one of the SIM jets used (checked to 10⁻³ while running).
+- C from the separate implementation `jeteec.e3c` with `norm="jet_pt"` agrees to 4 × 10⁻¹⁵ (one run, first pT bin).
+
+### D3. Result with the rules of §D1
+
+![normaliser conversion](../results/figures/eec_e3c_norm_conversion.png)
+
+**What the conversion does.** C rises from about 1.42 to 1.50 over the fit range, so it is not only a change of size.
+
+| effect of C on the slope, range N | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| Pythia 6, slope with jet pT | 0.1072 | 0.0993 | 0.0917 | 0.0819 |
+| Pythia 6, slope with Σ pT | 0.1952 | 0.1831 | 0.1687 | 0.1502 |
+| with size, Pythia 6 | +82.1 ± 0.9% | +84.4 ± 1.0% | +83.9 ± 1.4% | +83.4 ± 2.0% |
+| with size, Pythia 8 | +79.4 ± 2.5% | +77.7 ± 2.8% | +77.4 ± 4.0% | +93.5 ± 7.8% |
+| **shape only**, Pythia 6 | +23.8 ± 0.6% | +25.3 ± 0.7% | +24.6 ± 0.9% | +24.2 ± 1.3% |
+| **shape only**, Pythia 8 | +22.3 ± 1.7% | +20.8 ± 1.9% | +20.5 ± 2.8% | +31.0 ± 5.4% |
+
+Even with a free size, a jet-pT calculation cannot be compared directly with the Σ pT slope: the shape changes by about 24%.
+
+**Generator dependence δ(A→B)**, in % of the slope, range N, with size. The reverse directions agree with the opposite sign.
+
+| | 375–450 | 450–550 | 550–700 | 700–1000 | mean | χ²/4 (p) |
+|---|---|---|---|---|---|---|
+| Pythia 8 → Pythia 6 | +0.6 ± 1.2 | −1.3 ± 1.5 | −0.9 ± 2.2 | +7.6 ± 3.5 | +0.05 ± 0.95 | 6.0 (0.20) |
+| CR off → Pythia 6 | +3.1 ± 2.5 | −2.5 ± 2.3 | +5.0 ± 2.7 | −5.3 ± 4.0 | +0.1 ± 1.4 | 7.8 (0.10) |
+| CR off → Pythia 8 | +2.3 ± 2.5 | −1.1 ± 2.5 | +5.3 ± 3.2 | −11.3 ± 4.5 | +0.1 ± 1.4 | 10.1 (0.04) |
+
+| | largest \|δ\| | + 1.96 σ | verdict by the rule |
+|---|---|---|---|
+| N, with size | 11.3% | 20.1% | not suitable |
+| N, shape only | 12.3% | 21.1% | not suitable |
+| U288, with size | 7.5% | 18.0% | not suitable |
+| U288, shape only | 8.8% | 19.3% | not suitable |
+
+- **By the rule fixed in §D1 the verdict is "not suitable" in all four cases. The test had no power to give another answer.** If the true
+  differences were zero, the largest of these |δ| would have a median of 5–6% and would exceed 2.6% with a probability of 97–99.5%
+  (bootstrap replicas centred on zero). The rule used the largest of 24 noisy numbers without checking their expected errors first.
+- **The data of this section therefore do not show that the method fails, and do not show that it works.** Pythia 6 and Pythia 8 are not
+  distinguished in the first three bins; 95% limits \|δ\| < 3.0 / 4.2 / 5.2%. The last bin has 2.2σ and a limit of 14.5%.
+  Pythia 8 default → CR off has 2.5–2.8σ in the same bin and with the same sign, so the default runs are the outlier there. No other entry reaches 2σ, and none does in U288.
+- The mean over the bins is compatible with zero: Pythia 8 → 6 +0.05 ± 0.95% with size and +0.24 ± 0.95% for the shape (95% limits 1.9 and 2.1%).
+  Bins with opposite signs cancel in it.
+
+**Coupling dependence.** Effective coupling of the data from the templates × C(default), minus the one from the true Σ pT templates:
+
+| in units of 10⁻⁴ | 375–450 | 450–550 | 550–700 | 700–1000 | mean |
+|---|---|---|---|---|---|
+| N, with size | +4 ± 16 | +11 ± 17 | +11 ± 21 | −112 ± 55 | **−2 ± 11** |
+| N, shape only | +12 ± 12 | +14 ± 13 | +12 ± 17 | −82 ± 40 | **+4 ± 9** |
+| U288, with size | −7 ± 19 | +21 ± 21 | −5 ± 24 | −40 ± 55 | **+3 ± 13** |
+| U288, shape only | +4 ± 14 | +22 ± 16 | −0 ± 19 | −27 ± 40 | **+9 ± 10** |
+| N, with size, C of Pythia 6 | +22 ± 14 | −10 ± 14 | +2 ± 16 | −25 ± 36 | **−1 ± 9** |
+
+- The mean bias is not distinguished from zero; its 95% limit is 0.0024 with size and 0.0022 for the shape (N), against a total error of 0.0040.
+- For true couplings × 0.8 and × 1.2 the mean bias is −0.0019 ± 0.0016 and +0.0036 ± 0.0013 with size, and 0.0000 ± 0.0012 and +0.0013 ± 0.0011 for the shape.
+
+**Quark/gluon.** C differs strongly between the flavours, but the mixture hardly matters.
+- It raises the slope of quark jets by 97 ± 1% and of gluon jets by 74 ± 1% (Pythia 6, with size; shape only 36% and 16%; Pythia 8 agrees within errors).
+- A quark fraction wrong by 0.05 changes the converted slope by ≤ 0.3% in every bin (Pythia 6: −0.04 to −0.28% with size, −0.07 to +0.13% for the shape).
+- The inclusive C applied to pure quark or pure gluon jets of Pythia 6 is wrong by +2.1 ± 0.3% and −0.4 ± 0.2% (mean over the bins, with size).
+
+**Checks.**
+- Jet pT with the 0.2 GeV threshold of Pythia 8: ≤ 0.2%.
+- Imitated loss of low-reconstructed jets (18% of the jets, 450–550 GeV): −1.3 ± 0.2% with size, −1.6 ± 0.2% for the shape.
+  This is not smaller than the Pythia 6–8 difference in the first bin. By §D1 **the first bin cannot be attributed to the generator.**
+- Errors: the 8 single default runs scatter as the bootstrap says (χ² 9.3 / 7.9 / 2.2 / 6.4 for 7 each).
+
+### D4. Added after seeing D3: C averaged over the five couplings
+
+This does not change the verdict. It uses the 40 template runs instead of 8: the five couplings are symmetric around the default, so a
+linear dependence of C on the coupling cancels in the mean.
+
+| δ in %, range N | 375–450 | 450–550 | 550–700 | 700–1000 | mean |
+|---|---|---|---|---|---|
+| mean C → Pythia 6, with size | +2.4 ± 0.7 | −0.2 ± 0.7 | −0.0 ± 1.0 | +0.1 ± 1.6 | +0.5 ± 0.5 |
+| mean C → Pythia 6, shape only | +2.6 ± 0.7 | −0.2 ± 0.7 | +0.1 ± 1.0 | −0.0 ± 1.6 | +0.6 ± 0.5 |
+
+- **The 7.6% of the last bin disappears** (+0.1 ± 1.6%). It was mostly a fluctuation of the 8 default runs.
+- In the bins 450–550 and 550–700 GeV the 95% limits are 1.7% and 2.0%, inside "usable with an error term". In the last bin it is 3.2%, still open.
+- The first bin has +2.4 ± 0.7% (3.5σ). The imitated selection loss has the same sign and gives 1.3–1.6%. Whether it explains all of it
+  is not known, because the lost jets are not in the MOD files.
+- U288 gives the same picture (+2.6 ± 0.8 / −0.1 ± 0.9 / −0.3 ± 1.1 / +0.7 ± 1.9 with size; limits 1.9% and 2.5% in the two middle bins).
+- Coupling bias for the data with this C: **−0.0009 ± 0.0004 with size, −0.0003 ± 0.0003 for the shape** (N), and −0.0009 ± 0.0005 and −0.0002 ± 0.0003 (U288).
+  With size the bias is about 10 ± 4% of the distance between the true coupling and the one at which C was made. It is about a quarter of the
+  total error of 0.0040 and could be removed by iterating C. For the shape no bias is seen.
+
+### D5. Conclusion
+
+- **The conversion is a large correction**: it raises the slope by about 80%, or 24% if only the shape is used.
+- **Its generator dependence is not established at the level that was asked for.** The formal verdict is "not suitable", from a test that could not
+  have passed. The better, later estimate gives limits of 2% (N) and 2.5% (U288) between Pythia 6 and Pythia 8 for 450–700 GeV, with nothing distinguished from zero.
+  It is a reason to repeat the test, not a result that replaces the verdict.
+- **The coupling dependence is not a problem** at the present precision, least of all for the shape.
+- **A decisive test needs more events.** Scaling the errors of D3: about 70 default runs instead of 8 bring the last bin to 1.2%, enough to separate 2.6%.
+  Reaching 0.9% in every bin would take several hundred runs or a sample biased to high pT. The criterion should then be a joint test (χ²
+  or the mean with its limit), with the expected power computed beforehand, and the reconstructed-pT selection of the first bin must be matched.
+
+**Limitations**
+- **Pythia 6 and Pythia 8 both use string hadronisation.** Their difference can be smaller than the real model dependence, so even a perfect agreement would be
+  only a lower bound. A cluster model (Herwig) is the test that matters most.
+- Herwig 7.3.0 and Sherpa 3.0.0 exist as conda-forge packages for linux-64, and the channel can be reached from this environment (package index read on
+  2026-12-25). Nothing was installed or run.
+- C converts only the normaliser. It starts from a calculation for *charged particles with pT > 1 GeV* divided by the jet pT. The step from
+  all particles to these is not included and was not tested.
+- CR off has only 4 runs. Its errors are the largest.
+- This is a generator study. It is not a theory calculation and not an α_s extraction.
+
 ---
 
 ## Reproduction
@@ -415,6 +529,12 @@ python src/e3c_inputs.py --only resp gen --p8 $P/nominal_s2[234]*.npz --p8cr $P/
     --gen $P/nominal_s2[34]*.npz --workers 3
 python src/e3c_qg_split.py --more-p8
 python src/e3c_qg_split.py --stage data --more-p8
+```
+
+```bash
+# D: default, CR-off and coupling runs of e3c_feasibility.md (44 runs), SIM and data particles; no detector model needed
+python src/e3c_norm_conversion.py --stage inputs weights --workers 3
+python src/e3c_norm_conversion.py --stage analysis posthoc
 ```
 
 - `sim_particles.py` caches from before this page have no jet η and must be made again.

@@ -792,6 +792,8 @@ model's own error is assumed.
    - Here the Σ pT choice cancels the detector far better (1.4–1.9% vs 9–15%).
    - Whether a calculation exists or can be made for the Σ pT normaliser on tracks is a question
      for the theorists.
+   - Converting a jet-pT calculation with a generator raises the slope by about 80% (24% for the shape). Its generator dependence
+     could not be pinned down to the needed 2.6% with the present samples ([e3c_followups.md](e3c_followups.md), part D).
 4. **Contact terms included** (all n³ ordered triples, as CMS and the public `eec` library).
    The (i, i, j) terms sit inside the bins. They are 25–45% of the ratio at 0.05–0.4, and
    dropping them changes the slope by 25–36% (§2). A prediction with a different convention is
