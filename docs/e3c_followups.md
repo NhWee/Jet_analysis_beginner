@@ -9,6 +9,7 @@ an effective Pythia 8 shower coupling (§9). This page checks points left open t
   Is that significant, and what causes it?
 - **C.** Can the quark/gluon composition effect be seen in the data?
 - **D.** Can a calculation normalised to the jet pT be converted to the Σ pT normaliser, and how much does that depend on the generator?
+  Between Pythia 6 and Pythia 8 less than 1.8% of the slope above 450 GeV (D7); other hadronisation models are untested.
 
 > The coupling on this page is `TimeShower:alphaSvalue` of Pythia 8, a generator parameter. It is
 > **not** α_s(m_Z) and is not to be compared with CMS arXiv:2402.13864.
@@ -486,7 +487,7 @@ linear dependence of C on the coupling cancels in the mean.
   With size the bias is about 10 ± 4% of the distance between the true coupling and the one at which C was made. It is about a quarter of the
   total error of 0.0040 and could be removed by iterating C. For the shape no bias is seen.
 
-### D5. Conclusion
+### D5. Conclusion of D3–D4 (generator dependence superseded by D7)
 
 - **The conversion is a large correction**: it raises the slope by about 80%, or 24% if only the shape is used.
 - **Its generator dependence is not established at the level that was asked for.** The formal verdict is "not suitable", from a test that could not
@@ -547,6 +548,41 @@ renormalised). The combined slope or coupling is made with such weights, so m is
 **Also quoted, without deciding the verdict:** the coupling bias with C of the 62 runs, and CR off (still 4 runs) against them. String hadronisation in both generators remains the main
 limitation: a good result would only cover the differences between Pythia 6 and Pythia 8.
 
+### D7. Result with the 62 new runs: usable, but needs an error term (2026-12-25)
+
+All 62 runs were made, none failed, none was added or dropped, and the rules of §D6 were applied unchanged.
+
+**Verdict quantity**, δ(Pythia 8 → Pythia 6) in %, statistical errors:
+
+| case | 450–550 | 550–700 | 700–1000 | mean m | \|m\| + 1.96 σ | p (bins agree) | verdict |
+|---|---|---|---|---|---|---|---|
+| N, with size | −0.04 ± 0.68 | +0.93 ± 0.91 | −1.58 ± 1.27 | +0.02 ± 0.51 | 1.02 | 0.27 | usable with an error term |
+| N, shape only | +0.10 ± 0.68 | +1.11 ± 0.91 | −1.48 ± 1.26 | +0.17 ± 0.51 | 1.17 | 0.25 | usable with an error term |
+| U288, with size | +0.49 ± 0.80 | +1.56 ± 1.08 | −1.42 ± 1.46 | +0.54 ± 0.59 | 1.70 | 0.26 | usable with an error term |
+| U288, shape only | +0.61 ± 0.80 | +1.75 ± 1.07 | −1.35 ± 1.45 | +0.67 ± 0.59 | 1.83 | 0.23 | usable with an error term |
+
+**Overall: usable with an error term.** This replaces the "not established" of §D5 for Pythia 6 against Pythia 8, above 450 GeV and for the weighted mean only.
+- No difference is seen. The limits are 1.0–1.2% (N) and 1.7–1.8% (U288), against a target of 2.6%.
+- It does not hold bin by bin: in the last bin alone \|δ\| + 1.96 σ is 4.0–4.3%, and in 550–700 GeV 2.7–3.9%.
+- An error term equal to the largest limit (1.8%), added in quadrature to a theory error of 2.6%, gives 3.2%.
+
+**Quoted without deciding**
+- **All 70 runs:** m = +0.01 ± 0.50 / +0.15 ± 0.50 / +0.37 ± 0.59 / +0.50 ± 0.60% (order of the table), same verdicts. The last bin is
+  −0.4 to −0.8 ± 1.3–1.5%. The +7.6 ± 3.5% of §D3 was not confirmed by the new runs.
+- **First bin (375–450 GeV):** +0.75 to +1.17 ± 0.53–0.64%, at most 2.2σ, and it contains the selection loss of Pythia 6. For 430–450 GeV, where the loss is small:
+  +0.6 / +0.8 ± 1.2% (N) and −0.2 / 0.0 ± 1.4% (U288).
+- **Size of the conversion** (mean of the four bins): +79.8 ± 0.6% / +22.2 ± 0.4% (N, with size / shape), +83.5 ± 0.8% / +25.2 ± 0.5% (U288).
+- **Coupling bias** at the coupling of the data: −0.0004 ± 0.0008 / 0.0000 ± 0.0007 (N), −0.0007 ± 0.0011 / −0.0002 ± 0.0008 (U288), below the
+  measurement error of 0.0040. If the true coupling were at the edge of the scan (0.164), the version with size would be biased by +0.0034 ± 0.0012 (N); the shape by
+  +0.0009 ± 0.0009.
+- **CR off (4 runs) against the 62 runs:** mean −0.1 to −1.1 ± 1.3–1.4%. This does not reach a limit of 2.6% in every case, so colour reconnection is not settled.
+- **Quark / gluon jets only:** means within 0.6 ± 0.8% / 0.5 ± 0.4% (N) and 0.4 ± 1.0% / 0.2 ± 0.5% (U288).
+- **Errors:** the scatter of the 62 single runs agrees with their errors (χ² summed over the four bins 220–227 for 244 degrees of freedom; lowest single p 0.04 of 16).
+
+**What this does not show.** Pythia 6 and Pythia 8 both use string hadronisation, so 1.8% covers only the difference between these two and is not a full model
+uncertainty. The next test is a cluster model (Herwig 7), with the same criterion. The other limitations of §D5 are unchanged: the step from all particles to charged
+particles with pT > 1 GeV is not included.
+
 ---
 
 ## Reproduction
@@ -575,6 +611,9 @@ python src/e3c_qg_split.py --stage data --more-p8
 # D: default, CR-off and coupling runs of e3c_feasibility.md (44 runs), SIM and data particles; no detector model needed
 python src/e3c_norm_conversion.py --stage inputs weights --workers 3
 python src/e3c_norm_conversion.py --stage analysis posthoc
+# D7: runs s230000-s230700, s240000-s240700, s250000-s254500 (default, 50,000 events), steps of 100
+python src/e3c_norm_conversion.py --stage more-inputs --workers 4
+python src/e3c_norm_conversion.py --stage more      # -> results/tables/e3c_norm_conversion_more.json
 ```
 
 - `sim_particles.py` caches from before this page have no jet η and must be made again.
