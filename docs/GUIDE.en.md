@@ -689,7 +689,7 @@ With seed 12345 these numbers must agree. If any differs, the environment or the
 
 | step | command | numbers to check |
 |---|---|---|
-| 1 | `pytest -q tests` | `151 passed` |
+| 1 | `pytest -q tests` | `153 passed` |
 | 4 | `tier_analyses.py --n-events 2000` | jets 3237, n 4.85, R₃₂ 0.151, ⟨n_const⟩ 14.8, trimming −18.8% |
 | 5 | `validate_eec_pythia.py --n-events 2000` | 1785 jets, ⟨pT⟩ 139.2, ⟨n_const⟩ 26.8, peak 0.102 |
 | 5 | `... --n-events 10000 --compare-hadronisation` | 9129 jets, shape ratios 1.19 / 0.28 |

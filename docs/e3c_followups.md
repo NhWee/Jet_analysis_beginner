@@ -583,6 +583,34 @@ All 62 runs were made, none failed, none was added or dropped, and the rules of 
 uncertainty. The next test is a cluster model (Herwig 7), with the same criterion. The other limitations of §D5 are unchanged: the step from all particles to charged
 particles with pT > 1 GeV is not included.
 
+### D8. Herwig 7: plan and criteria fixed before C of Herwig is computed (2026-12-26)
+
+**Why.** Pythia 6 and Pythia 8 share the string hadronisation (§D7). Herwig 7.3.0 has a different parton shower (angular ordered), cluster
+hadronisation, its own underlying-event model and its own tune.
+
+**Sample.** 48 runs of 50,000 events, `herwig_s410000`–`s414700`, steps of 100 (`src/herwig_jets.py`), with the default tune and its PDF sets (CT14lo, CT14nlo).
+Process, energy, p̂T cut and bias, particle and jet selection and flavour tag are those of the Pythia 8 runs. The number is final.
+- Checked with technical runs (another PDF set, not used further): the same particle species are stable as in Pythia 8 (K⁰_L stable; K⁰_S and Λ decayed), no neutrinos,
+  weights positive and below 1, momentum conserved. Only event counts, weights and the flavour fraction of these runs were looked at, not E2C, E3C or C.
+
+**Quantity.** δ(Pythia 8 → Herwig) with all 70 default runs and δ(Pythia 6 → Herwig): the error made when C of a Pythia version is used and Herwig is the truth. Mean m
+over 450–1000 GeV, the verdict table and the agreement condition are those of §D6, for both references, both ranges and both versions.
+**The overall verdict is the worst of the eight cases.**
+
+**Expected power**, with Pythia 8 runs standing in for Herwig (replica scatter only):
+
+| | σ of m | chance to pass 2.6% if the truth is 0 / 1 / 2% |
+|---|---|---|
+| N | 0.47–0.48% | 100 / 92 / 24% |
+| U288 | 0.57–0.60% | 98 / 76 / 17% |
+
+"Negligible" can hardly be reached. A true difference of 3.5–3.8% would be called "not suitable" in half of the cases.
+
+**Also quoted, without deciding:** the slopes of Herwig against the data, quark and gluon jets separately and the quark fraction, the first pT bin, the coupling bias with C of Herwig,
+and the scatter of the single runs.
+
+**What a difference would mean.** Shower, hadronisation, underlying event and tune all change together. The test measures the total difference and cannot name its cause.
+
 ---
 
 ## Reproduction

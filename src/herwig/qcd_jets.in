@@ -1,0 +1,22 @@
+# -*- ThePEG-repository -*-
+# QCD 2 -> 2 at 7 TeV for src/herwig_jets.py: the default Herwig tune, shower, hadronisation, decays, MPI.
+# Hard process as in src/pythia_jets.py: pT-hat > 150 GeV, events biased with (pT-hat / 150 GeV)^4.
+read snippets/PPCollider.in
+cd /Herwig/Generators
+set EventGenerator:EventHandler:LuminosityFunction:Energy 7000.0
+set EventGenerator:NumberOfEvents 1000000000
+set EventGenerator:DebugLevel 0
+set EventGenerator:PrintEvent 0
+set EventGenerator:MaxErrors 100000
+cd /Herwig/MatrixElements
+insert SubProcess:MatrixElements[0] MEQCD2to2
+set /Herwig/Cuts/JetKtCut:MinKT 150.0*GeV
+create ThePEG::ReweightMinPT PtBias ReweightMinPT.so
+set PtBias:Power 4.0
+set PtBias:Scale 150.0*GeV
+insert SubProcess:Preweights[0] PtBias
+# EXTRA
+cd /Herwig/Generators
+create JetTools::JetDump /Herwig/Analysis/JetDump JetDump.so
+insert EventGenerator:AnalysisHandlers 0 /Herwig/Analysis/JetDump
+saverun qcd_jets EventGenerator

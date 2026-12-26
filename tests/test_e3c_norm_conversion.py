@@ -131,3 +131,10 @@ def test_joint_verdict():
     # +2%, -3%, -4% cancel in the mean but not in the chi2
     r = j([0, 0.02, -0.03, -0.04], [1, 0.005, 0.005, 0.005])
     assert abs(r["mean"]) < 0.001 and r["p"] < 0.05 and r["verdict"] == "not resolved"
+
+
+def test_overall_is_the_worst_verdict():
+    a, b, c = N.CLASSES
+    assert N.overall([a, b]) == b
+    assert N.overall([b, "not resolved", a]) == "not resolved"
+    assert N.overall([b, "not resolved", c]) == c

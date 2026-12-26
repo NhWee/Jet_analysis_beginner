@@ -22,7 +22,8 @@ Stages:
             e3c_followups.unfold, so the documented data slopes must come out;
   analysis  the numbers and the figure;
   posthoc   checks added after the result was known (§D4);
-  more-inputs, more   the 62 further default runs of §D6, with the criteria fixed there.
+  more-inputs, more   the 62 further default runs of §D6, with the criteria fixed there;
+  herwig-inputs, herwig   the runs of herwig_jets.py, with the criteria of §D8.
 
 Usage (inputs: docs/e3c_followups.md, Reproduction):
   python src/e3c_norm_conversion.py --stage inputs weights --workers 3
@@ -505,9 +506,68 @@ def more_analysis():
                     print(f"        pseudo-data at {a}: {_p(z, 1e4, 1)}")
             print("  430-450 GeV: % {:+.2f}±{:.2f}".format(*(100 * np.array(r["430-450 GeV"]))),
                   "| single runs chi2", r["single runs, chi2 (61 per bin)"].round(1))
-    rank = [CLASSES[2], "not resolved", CLASSES[1], CLASSES[0]]
-    out["overall"] = min((out[f"{n} {x}"]["62 new runs"]["joint"]["verdict"] for n in RANGES for x in ("size", "shape")),
-                         key=rank.index)
+    out["overall"] = overall([out[f"{n} {x}"]["62 new runs"]["joint"]["verdict"]
+                              for n in RANGES for x in ("size", "shape")])
+    print("\nOVERALL:", out["overall"])
+    return out
+
+
+N_HERWIG = 48                                        # §D8: runs herwig_s410000-s414700, steps of 100
+
+
+def overall(verdicts):
+    """The worst of several verdicts of ``joint_verdict``."""
+    return min(verdicts, key=[CLASSES[2], "not resolved", CLASSES[1], CLASSES[0]].index)
+
+
+def herwig_analysis():
+    """§D8: C of Pythia 8 (70 runs) and of Pythia 6 applied to Herwig 7."""
+    fw, runs = fit_weights(), template_runs()
+    hw = sorted(CACHE.glob("sums_herwig_s41*.npz"))
+    p8 = [p for x in ("s22*", *MORE_P8) for p in sorted(CACHE.glob(f"sums_nominal_{x}.npz"))]
+    if len(hw) != N_HERWIG or len(p8) != N_MORE + 8:
+        raise SystemExit(f"need {N_HERWIG} Herwig and {N_MORE + 8} Pythia 8 runs, found {len(hw)} and {len(p8)}")
+    H = load_sums(hw)
+    R = {"Pythia 8": load_sums(p8), "Pythia 6": load_sums(*sim_files("sums_"))}
+    T = {a: load_sums(p)["all"] for a, p in runs.items()}
+    al = np.array(list(T))
+    ts, tj = (np.array([E.ratio(s, n) for s in T.values()]) for n in ("", "j"))
+    out: dict = {"n_runs": len(hw), "quark_fraction": {
+        g: E.val_err(s["quark"]["W"] / (s["quark"]["W"] + s["gluon"]["W"])) for g, s in {"Herwig": H, **R}.items()}}
+    print("quark fraction", {g: np.round(v[0], 3) for g, v in out["quark_fraction"].items()})
+    for name in RANGES:
+        W, V = F.slope_matrix(fw["sig"], *limits(name)), F.value_matrix(*limits(name))
+        for lab, sh in (("size", False), ("shape", True)):
+            def dl(c, s):
+                return transfer(W, V, conversion(c), E.ratio(s, "j"), E.ratio(s), sh)       # noqa: B023
+            q = slopes(W, V, fw["ratio"], sh)
+            r: dict = {"data slope": q}
+            for g, s in {"Herwig": H, **R}.items():
+                a, b = (slopes(W, V, E.ratio(s["all"], n), sh) for n in ("", "j"))
+                r[f"slope {g}"], r[f"slope change {g}"] = ve4(a), ve4(a / b - 1)
+            for g, s in R.items():
+                x = dl(s["all"], H["all"])
+                r[f"{g} -> Herwig"] = {"delta": ve4(x), "joint": joint_verdict(x),
+                                       "quark": ve4(dl(s["quark"], H["quark"])), "gluon": ve4(dl(s["gluon"], H["gluon"]))}
+            r["bias, C of Herwig"] = coupling_bias(W, V, al, ts, conversion(H["all"])[None] * tj, q, sh)
+            ref = conversion(R["Pythia 8"]["all"])
+            one = np.array([transfer(W, V, ref[:1], E.ratio(z, "j"), E.ratio(z), sh)
+                            for z in (load_sums([p])["all"] for p in hw)])                       # calibration
+            v, e = one[:, 0], one[:, 1:].std(1, ddof=1)
+            m = (v / e**2).sum(0) / (1 / e**2).sum(0)
+            r["single runs, chi2 (47 per bin)"] = (((v - m) / e) ** 2).sum(0)
+            out[f"{name} {lab}"] = r
+            print(f"\n[{name} {lab}] data slope", q.round(4))
+            for k, z in r.items():
+                if "->" in k:
+                    print(f"  {k}: delta % {_p(z['delta'])}\n     joint {z['joint']}\n     quark % {_p(z['quark'])}"
+                          f"\n     gluon % {_p(z['gluon'])}")
+                elif k.startswith("slope"):
+                    print(f"  {k}:", ("% " + _p(z)) if "change" in k else _p(z, 1, 4))
+            print("  bias with C of Herwig x1e4", _p(r["bias, C of Herwig"]["bias"], 1e4, 1),
+                  "| single runs chi2", r["single runs, chi2 (47 per bin)"].round(1))
+    out["overall"] = overall([out[f"{n} {x}"][f"{g} -> Herwig"]["joint"]["verdict"]
+                              for n in RANGES for x in ("size", "shape") for g in R])
     print("\nOVERALL:", out["overall"])
     return out
 
@@ -552,7 +612,8 @@ def report(out):
 # ------------------------------------------------------------------------------ main
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--stage", nargs="+", choices=("inputs", "weights", "analysis", "posthoc", "more-inputs", "more"), default=["analysis"])
+    ap.add_argument("--stage", nargs="+", choices=("inputs", "weights", "analysis", "posthoc", "more-inputs", "more",
+                                                      "herwig-inputs", "herwig"), default=["analysis"])
     ap.add_argument("--workers", type=int, default=3)
     args = ap.parse_args()
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -579,6 +640,9 @@ def main() -> int:
         with ProcessPoolExecutor(args.workers) as ex:
             for f in [ex.submit(fn, p) for fn, ps in ((gen_file, new), (edge_file, sim + new)) for p in ps]:
                 f.result()
+    if "herwig-inputs" in args.stage:
+        with ProcessPoolExecutor(args.workers) as ex:
+            list(ex.map(gen_file, [str(p) for p in sorted(F.PYTHIA.glob("herwig_s41*.npz"))]))
     if "analysis" in args.stage:
         out = analyse()
         report(out)
@@ -588,6 +652,8 @@ def main() -> int:
         X._dump(posthoc(), "e3c_norm_conversion_posthoc.json")
     if "more" in args.stage:
         X._dump(more_analysis(), "e3c_norm_conversion_more.json")
+    if "herwig" in args.stage:
+        X._dump(herwig_analysis(), "e3c_norm_conversion_herwig.json")
     return 0
 
 
