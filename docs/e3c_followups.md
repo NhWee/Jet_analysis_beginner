@@ -8,6 +8,7 @@ an effective Pythia 8 shower coupling (§9). This page checks points left open t
 - **B.** Pythia 8 prefers a coupling of 0.127 from the slope and about 0.133 from the ratio's value.
   Is that significant, and what causes it?
 - **C.** Can the quark/gluon composition effect be seen in the data?
+- **E.** Is the jet-to-jet spread of Σ pT / pT_jet in the data like that of Pythia or that of Herwig?
 - **D.** Can a calculation normalised to the jet pT be converted to the Σ pT normaliser, and how much does that depend on the generator?
   Above 450 GeV, Pythia 6 and Pythia 8 differ by less than 1.8% of the slope (D7). Against Herwig 7 the formal verdict is "not resolved": the size differs by about 2%, the shape shows no difference (D9).
 
@@ -656,6 +657,73 @@ known. The step from all particles to charged particles with pT > 1 GeV is still
 
 ---
 
+## E. Jet-to-jet spread of Σ pT / pT_jet in the data
+
+### E1. Why, what, and what the detector allows (2026-12-27; the f spectrum of the data had not been looked at)
+
+**Why.** §D9: with f = Σ pT / pT_jet (charged particles, pT > 1 GeV), the size of the conversion follows ⟨f²⟩ / ⟨f³⟩, and the f distribution is wider in Herwig than in
+Pythia. If the data prefer one of them, the 2% ambiguity of the size could shrink.
+
+**Truth values** (generator level, weighted mean over 450–1000 GeV as in §D6). κ = ⟨f³⟩ / (⟨f²⟩⟨f⟩) and r = rms / mean do not change if all f are scaled by a constant.
+
+| | κ | r | mean f |
+|---|---|---|---|
+| Pythia 8 | 1.1376 ± 0.0003 | 0.2800 ± 0.0003 | 0.6183 |
+| Pythia 6 | 1.1439 ± 0.0003 | 0.2872 ± 0.0003 | 0.6181 |
+| Herwig 7 | 1.1589 ± 0.0004 | 0.3058 ± 0.0005 | 0.6202 |
+
+**Unfolding the moments is not precise enough.** A two-dimensional (jet pT, f) iterative unfolding was tested with SIM as pseudo-data (`--stage mc`):
+- Expected systematic error of κ: 2.1% to 3.0%, against differences of 1.3–1.9% between Herwig and the Pythias. The largest parts are tracking efficiency (1.4–1.9%), jets that lose
+  many tracks (1.0–1.4%) and the neutral response (1.0–1.4%).
+- Closure: κ within 0.2% for pseudo-data like Pythia 6 or Herwig, but −0.8% (r: −3.9%) for pseudo-data like Pythia 8.
+- The unfolded moments are therefore quoted, but **they decide nothing**.
+
+### E2. Test and criteria, fixed before looking at the data (2026-12-27)
+
+**Forward fit.** The reconstructed f spectra of the data (450–550, 550–700, 700–1000 GeV, bins of 0.04 in f, each normalised) are compared with each generator behind the detector.
+The generator is SIM reweighted at GEN level in f and the number of charged particles, so every jet keeps its GEANT4 response. Detector uncertainties are nuisance parameters with a Gaussian prior:
+
+| nuisance | 1 σ |
+|---|---|
+| tracking efficiency | 3% of the tracks lost at random (arXiv:2402.13864, as in the slope analysis) |
+| dense-core tracking | 3% of the tracks with a neighbour within ΔR < 0.01 lost |
+| jets with many lost tracks | 3% of the jets lose half of Σ pT. Not from a CMS source, a deliberately harsh choice |
+| jet pT resolution | 10% wider (arXiv:1107.4277: data broader than simulation by 10% in the central region) |
+| neutral response | everything except the charged particles × (1 ± 3%). arXiv:1607.03663 quotes 3% as a typical variation of the single-pion response |
+| jet energy scale | ± 3%, as in the slope analysis |
+
+An additional model error per bin is included, one part independent between bins, one part correlated over 0.15 in f and coherent over the pT bins. Its size is an assumption.
+
+| configuration | independent / correlated error | change |
+|---|---|---|
+| nominal | 2% / 3% | |
+| larger model error | 5% / 5% | |
+| nuisance priors × 2 | 2% / 3% | |
+| nuisances free per pT bin | 2% / 3% | |
+| core only | 2% / 3% | 0.2 < f < 1 |
+
+**Criteria**
+- A generator **describes** the data if p(χ²) > 0.05 in the nominal configuration.
+- A generator is **disfavoured** if its χ² is more than 9 above the best one **in every configuration**.
+- If no generator describes the data, the preference is only relative and does not justify a smaller error for the conversion.
+- Also quoted: x, the position between Pythia (0) and Herwig (1) of a mixture fitted to the data.
+
+**Expected separation** (`--stage expected`; each generator in turn as data, data statistics). Smallest Δχ² over the configurations:
+
+| truth ↓, tested → | Pythia 6 | Pythia 8 | Herwig 7 |
+|---|---|---|---|
+| Pythia 6 | – | 7.0 | 12.3 |
+| Pythia 8 | 6.1 | – | 33.1 |
+| Herwig 7 | 13.9 | 43.2 | – |
+
+- Herwig can be separated from both Pythias in every configuration. Pythia 6 and Pythia 8 cannot be separated in all of them.
+- The error of x is 0.08–0.29.
+
+**Limits known beforehand.** The only full detector simulation is the one of Pythia 6; reweighting in f and the particle number does not change other features of the jets. The first pT bin (375–450 GeV) is not used,
+as in §D6. SIM and data may differ in pileup.
+
+---
+
 ## Reproduction
 
 ```bash
@@ -692,6 +760,12 @@ for s in $(seq 410000 100 414700); do                          # about 10 minute
   python src/herwig_jets.py --herwig $HW --n-events 50000 --seed $s --tag herwig_s$s; done
 python src/e3c_norm_conversion.py --stage herwig-inputs --workers 4
 python src/e3c_norm_conversion.py --stage herwig herwig-posthoc
+```
+
+```bash
+# E: particles of SIM and data (sim_particles.py) and the generator runs of D; expected first, then the data
+python src/e3c_fspread.py --stage inputs mc expected --workers 4
+python src/e3c_fspread.py --stage data
 ```
 
 - `sim_particles.py` caches from before this page have no jet η and must be made again.
