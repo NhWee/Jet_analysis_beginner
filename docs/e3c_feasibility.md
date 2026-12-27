@@ -792,6 +792,8 @@ model's own error is assumed.
    - Here the Σ pT choice cancels the detector far better (1.4–1.9% vs 9–15%).
    - Whether a calculation exists or can be made for the Σ pT normaliser on tracks is a question
      for the theorists.
+   - Converting a jet-pT calculation with a generator raises the slope by about 80% (24% for the shape). Above 450 GeV Pythia 6
+     and Pythia 8 agree on it within 1.8% of the slope. Against Herwig 7 the size is off by about 2% and the shape shows no difference (limit 2.0%); the formal verdict is "not resolved" ([e3c_followups.md](e3c_followups.md), part D).
 4. **Contact terms included** (all n³ ordered triples, as CMS and the public `eec` library).
    The (i, i, j) terms sit inside the bins. They are 25–45% of the ratio at 0.05–0.4, and
    dropping them changes the slope by 25–36% (§2). A prediction with a different convention is
