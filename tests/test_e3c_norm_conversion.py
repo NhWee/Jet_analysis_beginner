@@ -138,3 +138,11 @@ def test_overall_is_the_worst_verdict():
     assert N.overall([a, b]) == b
     assert N.overall([b, "not resolved", a]) == "not resolved"
     assert N.overall([b, "not resolved", c]) == c
+
+
+def test_f_moments_by_hand():
+    # jet 1: 100 + 100 GeV (0.5 GeV below the threshold) of 400: f = 1/2; jet 2: 400 of 400: f = 1, weight 3
+    m, t = N.f_moments(np.array([3, 1]), np.array([100, 100, 0.5, 400]), np.array([400.0, 400]), np.array([1.0, 3]),
+                       np.array([0, 0]))
+    assert t.tolist() == [4, 0, 0, 0]
+    assert m[0].tolist() == pytest.approx([3.5, 3.25, 3.125])

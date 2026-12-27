@@ -23,7 +23,8 @@ Stages:
   analysis  the numbers and the figure;
   posthoc   checks added after the result was known (§D4);
   more-inputs, more   the 62 further default runs of §D6, with the criteria fixed there;
-  herwig-inputs, herwig   the runs of herwig_jets.py, with the criteria of §D8.
+  herwig-inputs, herwig   the runs of herwig_jets.py, with the criteria of §D8;
+  herwig-posthoc   the check of §D9 added after the result.
 
 Usage (inputs: docs/e3c_followups.md, Reproduction):
   python src/e3c_norm_conversion.py --stage inputs weights --workers 3
@@ -572,6 +573,47 @@ def herwig_analysis():
     return out
 
 
+def f_moments(n, pt, jet_pt, w, jb):
+    """Weighted <f>, <f^2>, <f^3> per pT bin (4, 3) and the weight (4,); f = sum pT (pT > PT_MIN) / jet pT."""
+    jet = np.repeat(np.arange(len(n)), n)
+    ok = pt > U.PT_MIN
+    f = np.bincount(jet[ok], weights=pt[ok].astype(float), minlength=len(n)) / jet_pt
+    return (np.array([[np.sum((w * f**k)[jb == b]) for k in (1, 2, 3)] for b in range(4)]),
+            np.array([w[jb == b].sum() for b in range(4)]))
+
+
+def herwig_posthoc():
+    """§D9, added after the result: is the size of C set by the distribution of f = sum pT / jet pT?"""
+    from analyze_mod_sim import _sim_files
+    from response_model import _sim_path
+    ps, sc = sim_files("sums_")
+    sim = [_sim_path(f) for _, f in _sim_files(list(F.SIM_FILES))]
+    p8 = [p for x in ("s22*", *MORE_P8) for p in sorted(F.PYTHIA.glob(f"nominal_{x}.npz"))]
+    hw = sorted(F.PYTHIA.glob("herwig_s41*.npz"))
+    out: dict = {}
+    C = {}
+    for g, files, scale in (("Herwig", hw, None), ("Pythia 8", p8, None), ("Pythia 6", sim, sc)):
+        mom, tot = np.zeros((4, 3)), np.zeros(4)
+        for p, c in zip(files, scale or [1.0] * len(files)):
+            d = np.load(p)
+            k = ("n_ch", "pt", "jet_pt", "jet_w") if scale is None else ("g_n", "g_pt", "gen_pt", "weight")
+            a = [d[x] for x in k]
+            m, t = f_moments(*a, E.pt_bin(a[2]))
+            mom, tot = mom + c * m, tot + c * t
+        mom /= tot[:, None]
+        out[g] = {"mean f": mom[:, 0], "rms f": np.sqrt(mom[:, 1] - mom[:, 0] ** 2), "f3/f2": mom[:, 2] / mom[:, 1]}
+        C[g] = conversion(load_sums([CACHE / f"sums_{p.name}" for p in files] if scale is None else ps, scale)["all"])
+    for g in ("Pythia 8", "Pythia 6"):
+        out[g]["expected level of C over Herwig - 1"] = out["Herwig"]["f3/f2"] / out[g]["f3/f2"] - 1
+        for name in RANGES:
+            V = F.value_matrix(*limits(name))
+            out[g][f"level of C over Herwig - 1, {name}"] = E.val_err(F.apply(V, C[g]) / F.apply(V, C["Herwig"]) - 1)
+    for g, x in out.items():
+        for k, v in x.items():
+            print(g, k, np.round(v, 4).tolist())
+    return out
+
+
 def _p(d, scale=100.0, n=2):
     return (" ".join(f"{a * scale:+.{n}f}±{b * scale:.{n}f}" for a, b in zip(d["value"], d["err"]))
             + f" | mean {d['mean'] * scale:+.{n}f}±{d['mean_err'] * scale:.{n}f}")
@@ -613,7 +655,7 @@ def report(out):
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--stage", nargs="+", choices=("inputs", "weights", "analysis", "posthoc", "more-inputs", "more",
-                                                      "herwig-inputs", "herwig"), default=["analysis"])
+                                                      "herwig-inputs", "herwig", "herwig-posthoc"), default=["analysis"])
     ap.add_argument("--workers", type=int, default=3)
     args = ap.parse_args()
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -654,6 +696,8 @@ def main() -> int:
         X._dump(more_analysis(), "e3c_norm_conversion_more.json")
     if "herwig" in args.stage:
         X._dump(herwig_analysis(), "e3c_norm_conversion_herwig.json")
+    if "herwig-posthoc" in args.stage:
+        X._dump(herwig_posthoc(), "e3c_norm_conversion_herwig_posthoc.json")
     return 0
 
 

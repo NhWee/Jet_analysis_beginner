@@ -9,7 +9,7 @@ an effective Pythia 8 shower coupling (§9). This page checks points left open t
   Is that significant, and what causes it?
 - **C.** Can the quark/gluon composition effect be seen in the data?
 - **D.** Can a calculation normalised to the jet pT be converted to the Σ pT normaliser, and how much does that depend on the generator?
-  Between Pythia 6 and Pythia 8 less than 1.8% of the slope above 450 GeV (D7); other hadronisation models are untested.
+  Above 450 GeV, Pythia 6 and Pythia 8 differ by less than 1.8% of the slope (D7). Against Herwig 7 the formal verdict is "not resolved": the size differs by about 2%, the shape shows no difference (D9).
 
 > The coupling on this page is `TimeShower:alphaSvalue` of Pythia 8, a generator parameter. It is
 > **not** α_s(m_Z) and is not to be compared with CMS arXiv:2402.13864.
@@ -611,6 +611,49 @@ and the scatter of the single runs.
 
 **What a difference would mean.** Shower, hadronisation, underlying event and tune all change together. The test measures the total difference and cannot name its cause.
 
+### D9. Result with Herwig 7: not resolved; the size differs by about 2%, the shape shows no difference (2026-12-27)
+
+All 48 runs were made, without failures or warnings, and none was added. Rules of §D8, unchanged. δ in %, statistical errors:
+
+| C of → truth Herwig | case | 450–550 | 550–700 | 700–1000 | mean m | \|m\| + 1.96 σ | p (bins agree) | verdict |
+|---|---|---|---|---|---|---|---|---|
+| Pythia 8 | N, with size | +2.16 ± 0.92 | +3.37 ± 1.32 | −0.89 ± 1.85 | +2.10 ± 0.70 | 3.47 | 0.17 | not resolved |
+| Pythia 8 | N, shape only | +0.30 ± 0.91 | +1.48 ± 1.30 | −2.57 ± 1.81 | +0.26 ± 0.69 | 1.60 | 0.19 | usable with an error term |
+| Pythia 8 | U288, with size | +2.05 ± 1.07 | +3.78 ± 1.42 | −3.41 ± 2.32 | +1.83 ± 0.80 | 3.39 | 0.030 | not resolved |
+| Pythia 8 | U288, shape only | +0.20 ± 1.07 | +1.90 ± 1.40 | −5.01 ± 2.28 | +0.01 ± 0.79 | 1.55 | 0.035 | not resolved |
+| Pythia 6 | N, with size | +2.35 ± 0.90 | +2.62 ± 1.25 | −0.34 ± 1.77 | +2.09 ± 0.67 | 3.41 | 0.34 | not resolved |
+| Pythia 6 | N, shape only | +0.36 ± 0.87 | +0.55 ± 1.21 | −2.11 ± 1.74 | +0.11 ± 0.65 | 1.37 | 0.40 | usable with an error term |
+| Pythia 6 | U288, with size | +1.84 ± 1.11 | +2.27 ± 1.39 | −2.54 ± 2.25 | +1.42 ± 0.79 | 2.97 | 0.16 | not resolved |
+| Pythia 6 | U288, shape only | −0.12 ± 1.07 | +0.23 ± 1.36 | −4.25 ± 2.21 | −0.53 ± 0.77 | 2.04 | 0.19 | usable with an error term |
+
+**Overall: not resolved** (the worst of the eight cases).
+- **With size: not resolved in all four cases.** C of either Pythia gives a slope about 2% too large for Herwig (3.0σ and 3.1σ for N, 2.3σ and 1.8σ for U288). The upper limits, 3.0–3.5%, are
+  above the target of 2.6%. The conclusion of §D7 for this version does not carry over to cluster hadronisation.
+- **Shape only: usable in three of four cases.** All four means are compatible with zero and all four limits (1.4–2.0%) are below 2.6%. The fourth case fails only the agreement
+  condition (p = 0.035), because of the last bin (−5.0 ± 2.3%).
+- **The errors are larger than planned:** 0.65–0.80% for m instead of 0.47–0.60%. Pythia 8 runs were too optimistic a stand-in, so the pass probabilities of §D8 were too high.
+
+**Added after seeing the result: where the 2% comes from.** (`--stage herwig-posthoc`)
+- The level of C (mean over the fit range) is 1.7–2.4% higher in both Pythia versions than in Herwig, in every pT bin, with errors of 0.1%. This is a clear difference, unlike that of the shape.
+- With f = Σ pT / pT_jet, the jet-pT ratio carries the weights f³ / f². If f did not depend on the rest of the jet, the level of C would be ⟨f²⟩ / ⟨f³⟩.
+  This predicts +2.1 to +2.3% (Pythia 8) and +1.5 to +2.0% (Pythia 6); found are +1.7 to +2.0% and +1.8 to +2.4%.
+- The mean of f is nearly the same (within 0.5% of Herwig for Pythia 8, 0.9% for Pythia 6). **The spread is not:** the rms of f is 0.188–0.192 in Herwig, 0.173–0.175 in Pythia 8 and 0.177–0.179 in Pythia 6.
+- So the size of the conversion depends on how much the charged fraction varies from jet to jet. That quantity could be measured in data. This was not done here.
+
+**Quoted without deciding**
+- **Slope of Herwig** (N, with size): 0.1815 / 0.1689 / 0.1606 / 0.1430 ± 0.0010–0.0016, against 0.1962 / 0.1877 / 0.1749 / 0.1581 in the data: 7–10% lower. Pythia 6 gives 0.1952 / 0.1831 / 0.1687 / 0.1502.
+  The default Herwig tune does not describe the measured slope.
+- **Coupling bias with C of Herwig:** with size +0.0030 ± 0.0010 (N) and +0.0029 ± 0.0012 (U288), close to the measurement error of 0.0040; shape +0.0002 ± 0.0008 and +0.0001 ± 0.0010.
+- **First pT bin** (Pythia 8 → Herwig, no reconstruction selection in either): +2.1 ± 0.8% / 0.0 ± 0.8% (N, with size / shape), +2.8 ± 0.9% / +0.8 ± 0.9% (U288), the same picture.
+- **Quark fraction:** Herwig 0.54–0.68, Pythia 8 0.52–0.67, Pythia 6 0.56–0.70. For gluon jets alone the offset with size is +1.9 to +2.5 ± 0.5–0.6%, for quark jets +0.3 to +0.7 ± 0.8–1.1%.
+- **Single runs:** χ² summed over the bins 192–211 for 188 degrees of freedom (p ≥ 0.12).
+
+**What to use.** If a jet-pT calculation has to be converted, use the shape only, with an error term of about 2%. This recommendation follows from the numbers above, but the formal
+verdict stays "not resolved". A decision needs a new sample with its own plan, not more runs added to this one.
+
+**Limits of this test.** One tune and one shower (angular ordered) of Herwig. Shower, hadronisation, underlying event and tune change together, so the cause of the wider f distribution is not
+known. The step from all particles to charged particles with pT > 1 GeV is still not included.
+
 ---
 
 ## Reproduction
@@ -642,6 +685,13 @@ python src/e3c_norm_conversion.py --stage analysis posthoc
 # D7: runs s230000-s230700, s240000-s240700, s250000-s254500 (default, 50,000 events), steps of 100
 python src/e3c_norm_conversion.py --stage more-inputs --workers 4
 python src/e3c_norm_conversion.py --stage more      # -> results/tables/e3c_norm_conversion_more.json
+# D9: Herwig 7.3.0 in its own conda-forge environment ($HW); PDF sets from lhapdfsets.web.cern.ch/current (CT14lo, CT14nlo .tar.gz)
+micromamba create -p $HW -c conda-forge herwig=7.3.0          # then unpack both PDF sets into $HW/share/LHAPDF
+python src/herwig_jets.py --herwig $HW --build
+for s in $(seq 410000 100 414700); do                          # about 10 minutes per run, 4 at a time on 4 cores
+  python src/herwig_jets.py --herwig $HW --n-events 50000 --seed $s --tag herwig_s$s; done
+python src/e3c_norm_conversion.py --stage herwig-inputs --workers 4
+python src/e3c_norm_conversion.py --stage herwig herwig-posthoc
 ```
 
 - `sim_particles.py` caches from before this page have no jet η and must be made again.
