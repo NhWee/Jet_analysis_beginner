@@ -12,7 +12,8 @@ Stages:
   inputs   per file, one row per jet: jet pT, f, f with 3% of the tracks lost, and the same at GEN level;
   mc       closure of the unfolding with SIM as pseudo-data and expected uncertainties; the data are not read;
   expected expected separation of the generators by the forward fit; only jet counts are taken from the data;
-  data     forward fit of the reco spectra (criteria of §E2) and the unfolded moments.
+  data     forward fit of the reco spectra (criteria of §E2) and the unfolded moments;
+  posthoc  the fit in parts of the f range, added after the result (§E4).
 
 Usage:  python src/e3c_fspread.py --stage inputs mc expected --workers 4
         python src/e3c_fspread.py --stage data
@@ -292,7 +293,7 @@ CONFIGS = {                                          # model error per bin: unco
     "nominal": {"unc": 0.02, "cor": 0.03}, "larger model error": {"unc": 0.05, "cor": 0.05},
     "nuisance priors x 2": {"unc": 0.02, "cor": 0.03, "prior": 2.0},
     "nuisances free per pT bin": {"unc": 0.02, "cor": 0.03, "split": True},
-    "core only (f 0.2-1)": {"unc": 0.02, "cor": 0.03, "core": True}}
+    "core only (f 0.2-1)": {"unc": 0.02, "cor": 0.03, "core": (0.2, 1.0)}}
 DELTA_CHI2 = 9.0                                     # §E2
 
 
@@ -329,11 +330,11 @@ class ForwardFit:
         """Template (1 - x) a + x b."""
         return (1 - x) * self.T[a] + x * self.T[b], (1 - x) * self.D[a] + x * self.D[b]
 
-    def chi2(self, y, var, model, unc, cor, prior=1.0, split=False, core=False):
+    def chi2(self, y, var, model, unc, cor, prior=1.0, split=False, core=None):
         """(chi2 with profiled nuisances, pulls, number of bins). ``var``: data variance of ``y``, (3, NF)."""
         n, D = model
         c = (F_EDGES[1:] + F_EDGES[:-1]) / 2
-        use = self.use & (c > 0.2) & (c < 1.0) if core else self.use
+        use = self.use & (c > core[0]) & (c < core[1]) if core else self.use
         bins, f = (a[use] for a in np.meshgrid(np.arange(3), c, indexing="ij"))
         m = n[use]
         C = np.diag((var + self.stat)[use] + (unc * m) ** 2)
@@ -388,6 +389,7 @@ def data_stage():
               "\n    x", {k: f"{v[0]:.2f}±{v[1]:.2f} (chi2 {v[2]:.1f})" for k, v in q["x"].items()})
         for g, z in q["pulls"].items():
             print("    pulls", g, {k: round(float(v), 2) for k, v in z.items()})
+    plot(ff, y, var)
     out["described"] = [g for g, p in out["fit"]["nominal"]["p"].items() if p > 0.05]
     out["disfavoured"] = preference(list(out["fit"].values()))
     print("DESCRIBED (p > 0.05, nominal):", out["described"], "| DISFAVOURED:", out["disfavoured"])
@@ -397,6 +399,67 @@ def data_stage():
     out["unfolded"] = {q: {"bins": o["value"][q], "stat": o["boot"][q].std(0, ddof=1), "mean": combined(o, q)} for q in QUANTITIES}
     out["unfolded"]["n_iter"] = o["n_iter"]
     X._dump(out, "e3c_fspread.json")
+
+
+COL = {"Pythia 6": "#008f82", "Pythia 8": "#c2571a", "Herwig 7": "#3a6fd8"}
+
+
+def plot(ff, y, var):
+    """Data / generator per pT bin, before and after the nuisance parameters of the nominal fit."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    c = (F_EDGES[1:] + F_EDGES[:-1]) / 2
+    fig, ax = plt.subplots(3, 3, figsize=(16, 12), sharex=True, gridspec_kw={"hspace": 0.12, "wspace": 0.08})
+    for k, lab in enumerate(("450-550", "550-700", "700-1000")):
+        m = ff.use[k]
+        ax[0, k].errorbar(c[m], y[k][m], np.sqrt(var[k][m]), xerr=0.02, fmt="o", ms=5, color="0.1", lw=1.2, label="data", zorder=5)
+        for g, col in COL.items():
+            ax[0, k].step(c[m], ff.T[g][k][m], where="mid", color=col, lw=2, label=g)
+            _, p, _ = ff.chi2(y, var, (ff.T[g], ff.D[g]), 0.02, 0.03)
+            fit = ff.T[g] + np.tensordot(p, ff.D[g], 1)
+            for row, t in ((1, ff.T[g]), (2, fit)):
+                ax[row, k].errorbar(c[m], (y / t)[k][m], (np.sqrt(var + ff.stat) / t)[k][m], color=col, marker="o", ms=4.5, lw=2, label=g)
+        ax[0, k].set_title(f"jet pT {lab} GeV (reconstructed)")
+        ax[2, k].set_xlabel("f = sum pT(charged, > 1 GeV) / jet pT, reconstructed")
+        for row in (1, 2):
+            ax[row, k].axhline(1, color="0.5", lw=0.8)
+            ax[row, k].axhspan(0.98, 1.02, color="0.93", lw=0, zorder=0)
+            ax[row, k].set_ylim(0.72, 1.32)
+        for row in range(3):
+            ax[row, k].grid(alpha=0.25, lw=0.6)
+            if k:
+                ax[row, k].tick_params(labelleft=False)
+    top = max(a.get_ylim()[1] for a in ax[0])
+    for a in ax[0]:
+        a.set_ylim(0, top)
+    ax[0, 0].set_ylabel("fraction of jets per bin")
+    ax[1, 0].set_ylabel("data / generator, before the fit")
+    ax[2, 0].set_ylabel("data / generator, after the nuisance fit")
+    ax[0, 0].legend(frameon=False)
+    ax[1, 0].legend(frameon=False, ncol=3)
+    out = E.REPO / "results" / "figures" / "eec_e3c_fspread.png"
+    fig.savefig(out, dpi=110, bbox_inches="tight")
+    print("->", out)
+
+
+def posthoc_stage():
+    """§E4, added after the result: which part of the f range decides, on data and with each generator as data."""
+    sim = load_sim()
+    ff = ForwardFit(sim, {g: load_gen(g) for g in ("Pythia 8", "Herwig 7")})
+    data = _cat([CACHE / f"f_{p.stem}.npz" for p in U._data_files(18)])
+    h, h2 = (ff.counts(data["r_pt"], data["r_s"], data["w"] ** k) for k in (1, 2))
+    y, var = h / h.sum(1, keepdims=True), h2 / h.sum(1, keepdims=True) ** 2
+    out: dict = {}
+    for lo, hi in ((0.0, 0.88), (0.2, 0.88), (0.2, 0.8), (0.2, 1.0), (0.0, 1.0)):
+        for lab, cfg in (("nominal", CONFIGS["nominal"]), ("larger model error", CONFIGS["larger model error"])):
+            z = {g: ff.fit(t, var, {**cfg, "core": (lo, hi)}) for g, t in {"data": y, **ff.T}.items()}
+            out[f"{lo}-{hi}, {lab}"] = z
+            print(f"f {lo}-{hi} {lab}: bins {z['data']['n_bins']}")
+            for g, q in z.items():
+                print(f"    {g:9s} chi2", {k: round(v, 1) for k, v in q["chi2"].items()}, "x",
+                      {k: f"{v[0]:.2f}±{v[1]:.2f}" for k, v in q["x"].items()})
+    X._dump(out, "e3c_fspread_posthoc.json")
 
 
 def forward_stage(n_data):
@@ -444,7 +507,7 @@ def mc_stage():
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--stage", nargs="+", choices=("inputs", "mc", "expected", "data"), default=["mc"])
+    ap.add_argument("--stage", nargs="+", choices=("inputs", "mc", "expected", "data", "posthoc"), default=["mc"])
     ap.add_argument("--workers", type=int, default=4)
     args = ap.parse_args()
     if "inputs" in args.stage:
@@ -466,6 +529,8 @@ def main() -> int:
         X._dump(forward_stage(n), "e3c_fspread_expected.json")
     if "data" in args.stage:
         data_stage()
+    if "posthoc" in args.stage:
+        posthoc_stage()
     return 0
 
 

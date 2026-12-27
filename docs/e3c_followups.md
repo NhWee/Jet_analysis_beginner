@@ -9,6 +9,7 @@ an effective Pythia 8 shower coupling (§9). This page checks points left open t
   Is that significant, and what causes it?
 - **C.** Can the quark/gluon composition effect be seen in the data?
 - **E.** Is the jet-to-jet spread of Σ pT / pT_jet in the data like that of Pythia or that of Herwig?
+  Not decided: no generator describes the whole spectrum, and the preferred one depends on the range (E3, E4).
 - **D.** Can a calculation normalised to the jet pT be converted to the Σ pT normaliser, and how much does that depend on the generator?
   Above 450 GeV, Pythia 6 and Pythia 8 differ by less than 1.8% of the slope (D7). Against Herwig 7 the formal verdict is "not resolved": the size differs by about 2%, the shape shows no difference (D9).
 
@@ -639,7 +640,7 @@ All 48 runs were made, without failures or warnings, and none was added. Rules o
 - With f = Σ pT / pT_jet, the jet-pT ratio carries the weights f³ / f². If f did not depend on the rest of the jet, the level of C would be ⟨f²⟩ / ⟨f³⟩.
   This predicts +2.1 to +2.3% (Pythia 8) and +1.5 to +2.0% (Pythia 6); found are +1.7 to +2.0% and +1.8 to +2.4%.
 - The mean of f is nearly the same (within 0.5% of Herwig for Pythia 8, 0.9% for Pythia 6). **The spread is not:** the rms of f is 0.188–0.192 in Herwig, 0.173–0.175 in Pythia 8 and 0.177–0.179 in Pythia 6.
-- So the size of the conversion depends on how much the charged fraction varies from jet to jet. That quantity could be measured in data. This was not done here.
+- So the size of the conversion depends on how much the charged fraction varies from jet to jet. That quantity was then studied in data, without a decision (part E).
 
 **Quoted without deciding**
 - **Slope of Herwig** (N, with size): 0.1815 / 0.1689 / 0.1606 / 0.1430 ± 0.0010–0.0016, against 0.1962 / 0.1877 / 0.1749 / 0.1581 in the data: 7–10% lower. Pythia 6 gives 0.1952 / 0.1831 / 0.1687 / 0.1502.
@@ -722,6 +723,56 @@ An additional model error per bin is included, one part independent between bins
 **Limits known beforehand.** The only full detector simulation is the one of Pythia 6; reweighting in f and the particle number does not change other features of the jets. The first pT bin (375–450 GeV) is not used,
 as in §D6. SIM and data may differ in pileup.
 
+### E3. Result: no generator describes the spectra; Herwig is disfavoured by the criterion (2026-12-27)
+
+571,754 jets of the 18 data files. The rules of §E2 were applied unchanged. χ² (nuisances fitted):
+
+| configuration | bins | Pythia 6 | Pythia 8 | Herwig 7 | x, Pythia 8 (0) → Herwig (1) |
+|---|---|---|---|---|---|
+| nominal | 72 | 123.1 (p = 0.0002) | 102.3 (p = 0.011) | 172.0 (p = 4·10⁻¹⁰) | 0.14 ± 0.08 |
+| larger model error | 72 | 45.9 | 39.1 | 62.1 | 0.16 ± 0.13 |
+| nuisance priors × 2 | 72 | 120.2 | 97.6 | 168.8 | 0.12 ± 0.08 |
+| nuisances free per pT bin | 72 | 109.8 | 99.2 | 155.3 | 0.17 ± 0.08 |
+| core only (0.2 < f < 1) | 57 | 107.5 | 88.5 | 110.0 | 0.20 ± 0.16 |
+
+- **Described (p > 0.05, nominal): none.**
+- **Disfavoured in every configuration: Herwig 7** (Δχ² 21–71). Pythia 6 is not (6.8 with the larger model error).
+- As fixed in §E2, the preference is therefore only relative and **does not justify a smaller error for the conversion**.
+- The nuisances stay within 1.7 σ. The best fits want a wider jet pT resolution and a lower neutral response (about 1 σ each).
+
+![f spectra of data and generators](../results/figures/eec_e3c_fspread.png)
+
+**Unfolded moments** (decide nothing, §E1), weighted mean ± stat ± syst: κ = 1.147 ± 0.001 ± 0.032, r = 0.293 ± 0.001 ± 0.035, mean f = 0.619 ± 0.000 ± 0.039. All three generators are inside these errors.
+
+### E4. Added after seeing E3: the preference comes from the two ends of the spectrum
+
+- **Upper end.** Above f = 0.9 the data drop earlier than every generator, to about half of the prediction at 0.92–0.96 (0.54–0.63 at 450–700 GeV, before the fit). These are jets with almost no neutral
+  energy, so the position of the edge depends on the jet calibration and on what is added to a jet by pileup. This looks like a difference between data and simulation, not between generators, but that was not tested.
+- **Lower end.** Below f = 0.15–0.2 Herwig has too many jets, and Pythia 8 too few before the fit.
+- **Middle.** For 0.2 < f < 0.85 Herwig is the closest to the data before the fit, at least below 700 GeV.
+
+The nominal fit in parts of the range (`--stage posthoc`):
+
+| range of f | bins | Pythia 6 | Pythia 8 | Herwig 7 | x, Pythia 8 → Herwig |
+|---|---|---|---|---|---|
+| all (as §E3) | 72 | 123.1 | **102.3** | 172.0 | 0.14 ± 0.08 |
+| below 0.88 | 66 | **45.4** | 58.6 | 77.3 | 0.32 ± 0.10 |
+| 0.2–0.88 | 51 | 32.2 | 45.0 | **29.0** | 0.74 ± 0.18 |
+| 0.2–0.8 | 45 | 29.0 | 32.8 | **25.2** | 0.80 ± 0.26 |
+
+- **The best generator changes with the range:** Pythia 8, Pythia 6, Herwig. Without the upper end all three have an acceptable χ².
+- The pre-defined "core only" configuration did not catch this, because it still contained the upper end. That was a weakness of the plan of §E2.
+- The lower end is also not safe. The jet quality cut removes 3.1% of the data jets but 0.03% of the SIM jets ([mod_sim_results.md](mod_sim_results.md)), and it uses the neutral energy fractions.
+  How many good jets with small f are lost in data only was not studied.
+
+### E5. Conclusion
+
+- **The data do not decide between the generators at the level needed.** The formal result disfavours Herwig, but it rests on the ends of the spectrum, where data and simulation may differ for detector reasons; the
+  middle prefers Herwig over Pythia 8.
+- **Nothing changes for the conversion.** The recommendation of §D9 stays: shape only, with an error term of about 2%. The 2% ambiguity of the size remains.
+- **What would help:** first understand the upper end (jet energy calibration of the 2011 data against SIM, pileup, the quality variables), for example with the neutral and photon parts of f separately, which are in the MOD files.
+  Then repeat the test with a new plan. This would be a study of the detector, not of the generators.
+
 ---
 
 ## Reproduction
@@ -765,7 +816,7 @@ python src/e3c_norm_conversion.py --stage herwig herwig-posthoc
 ```bash
 # E: particles of SIM and data (sim_particles.py) and the generator runs of D; expected first, then the data
 python src/e3c_fspread.py --stage inputs mc expected --workers 4
-python src/e3c_fspread.py --stage data
+python src/e3c_fspread.py --stage data posthoc
 ```
 
 - `sim_particles.py` caches from before this page have no jet η and must be made again.
