@@ -802,15 +802,15 @@ f is the charged sum divided by the *corrected* jet pT, so a jet without neutral
 ![data/SIM at large f](../results/figures/eec_e3c_fedge.png)
 
 "SIM given the JEC of the data": each SIM jet pT is multiplied by the ratio of the mean JEC at the same η, number of vertices and pT. In the three jet pT bins the ratio rises from 0.55/0.55/0.54 to 0.84/0.83/0.80.
-So this explains more than half of the deficit, **not all of it**.
+So this explains about 60% of the deficit (about half with the variant of §F3), **not all of it**.
 
 ### F2. What was excluded, and what remains
 
 - **Pileup: no.** SIM has more vertices (7.7 against 6.0). Giving SIM the distribution of the data makes the deficit slightly larger (0.53/0.54/0.53).
 - **Jet quality cut: no.** 0.7% of the data jets above 0.92 fail it (3 data files). This also settles the open point of §E4: the jets that fail lie almost only at f < 0.04, where 96% of the data jets fail and
   neutral hadrons carry 96% of their pT (1 file). That looks like calorimeter noise. Between 0.04 and 0.88 no jet fails.
-- **Remaining 15–20%** (25–30% if the lower response is put into the neutral part, F3). Not explained. Before the JEC, data also have about 25–35% fewer jets with less than 2% neutral energy.
-- **The bump at f = 0.75–0.88 also remains**: data are 10–20% above Pythia 6 there, slightly more after the exchange of the JEC.
+- **Remaining 15–20%** (25–30% if the lower response is put into the neutral part, F3). Not explained. Before the JEC, data also have 30–39% fewer jets with less than 2% neutral energy.
+- **The bump at f = 0.75–0.88 also remains**: data are 8–25% above Pythia 6 there (before the fit), slightly more at 450–550 GeV after the exchange of the JEC.
 
 ### F3. What the larger JEC of the data means (hypothesis)
 
