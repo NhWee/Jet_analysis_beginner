@@ -7,7 +7,7 @@
 
 | # | 상태 | 비고 |
 |---|---|---|
-| A1 테스트 | ✅ | `tests/` 164개, 약 20초. `python -m pytest -q tests` |
+| A1 테스트 | ✅ | `tests/` 166개, 약 20초. `python -m pytest -q tests` |
 | A2 CI | ✅ | `.github/workflows/tests.yml`: pytest + toy tier 분석 + Pythia 검증(소규모) |
 | A3 lock 파일 | ✅ | pip: `requirements.txt`. conda: `environment.lock.yml` (linux-64, micromamba 로 생성 후 그 파일로 새 환경을 만들어 검증). conda 경로 검증 중 Python 3.11 numpy 다운그레이드와 conda-forge Pythia 버전 차이를 찾아 수정 |
 | A4 Pythia 검증 | ✅ | PASS, 결과는 [pythia_validation_results.md](pythia_validation_results.md). sample register P8-001/002 |
@@ -73,6 +73,7 @@ E3C/E2C 타당성 점검 ✅ [e3c_feasibility.md](e3c_feasibility.md) (α_s 추�
 - **jet pT → ΣpT 정규화 환산** (2026-12-25, [e3c_followups.md](e3c_followups.md) D): 환산이 기울기를 약 80%, 모양만으로도 24% 키움. 첫 판정은 통계 부족으로 미결. 새 Pythia 8 62 run 으로 미리 정한 기준에 따라 재판정 (D7): **오차항을 붙이면 사용 가능**. 450 GeV 이상 가중 평균에서 Pythia 6–8 차이는 보이지 않고 95% 상한 1.0–1.8% (목표 2.6%). 결합상수 편향은 측정 오차 0.0040 보다 작음. **Herwig 7 (cluster hadronisation, 48 run, D9): 공식 판정은 미결.** 크기 포함은 약 2% 어긋남 (상한 3.0–3.5%; jet 별 ΣpT/pT 비율의 퍼짐이 Herwig 에서 더 큼). 모양만은 차이 안 보임 (상한 1.4–2.0%, 네 경우 중 셋 통과). 쓴다면 모양만 + 오차항 약 2%
 - **jet 별 ΣpT/pT_jet 퍼짐, 데이터** (2026-12-27, [e3c_followups.md](e3c_followups.md) E): 크기 2% 차이를 데이터로 가리려 함 → **못 가림**. 정한 기준으로는 전체 분포를 설명하는 생성기가 없고 Herwig 가 불리. 하지만 사후 점검에서 이 결과는 분포의 양 끝에서 오고 (f > 0.9 는 세 생성기 모두 안 맞음), 가운데(0.2–0.88)만 보면 Herwig 가 가장 잘 맞음. unfolding 은 계통 오차 약 3% 라 구분 불가. 환산 권고(모양만 + 약 2%)는 그대로.
 - **f > 0.9 의 데이터–SIM 차이** (2026-12-27, 같은 문서 F): 주원인은 jet 보정 계수(JEC). 데이터가 SIM 보다 1.2–1.6% 큼. 보정 전에는 f > 0.92 비율이 0.94–1.04 로 맞고 보정 후 0.55. JEC 가 같은 |η| < 0.25 에서는 0.91. 데이터 JEC 를 SIM 에 넣으면 0.80–0.84 (나머지는 미설명). pileup 과 jet 품질 선택은 원인이 아님. Pythia 6/8 은 전체 분포와 맞게 되지만 생성기 구분은 여전히 안 됨
+- **JEC 차이의 기울기 영향** (2026-12-27, 같은 문서 G): 무시 가능. 현실적 경우 +0.12% (합산), 데이터의 추가 보정이 전부 틀린 최악의 경우도 bin 별 최대 0.9% 로 기존 계통 오차(2.0–4.0%) 안. 새 오차항 불필요
 
 다음 할 일 (E3C): 이론 예측 조건 상의 (7 TeV, R = 0.5, charged, ΣpT 정규화, contact 항, pT 구간; 근거: 기울기 2–4% ≈ 생성기 결합상수 약 3%). 응답 모형 항 축소 (Herwig/Sherpa + 간이 모형). 다른 샤워·tune 의 α_s 템플릿.
 

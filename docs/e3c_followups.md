@@ -11,6 +11,7 @@ an effective Pythia 8 shower coupling (§9). This page checks points left open t
 - **E.** Is the jet-to-jet spread of Σ pT / pT_jet in the data like that of Pythia or that of Herwig?
   Not decided: no generator describes the whole spectrum, and the preferred one depends on the range (E3, E4).
 - **F.** Why do data and SIM differ at f > 0.9? Mostly because the jet energy correction is 1.2–1.6% larger in data; 15–30% remain unexplained.
+- **G.** Does that JEC difference change the E3C/E2C slope? No: +0.12% combined in the realistic case, at most 0.9% in any bin in the worst case.
 - **D.** Can a calculation normalised to the jet pT be converted to the Σ pT normaliser, and how much does that depend on the generator?
   Above 450 GeV, Pythia 6 and Pythia 8 differ by less than 1.8% of the slope (D7). Against Herwig 7 the formal verdict is "not resolved": the size differs by about 2%, the shape shows no difference (D9).
 
@@ -834,7 +835,32 @@ The forward fit of §E2 repeated with changed SIM (χ², p with the same convent
 - **Pythia 8 is no longer the best**, and Herwig is no longer disfavoured in every configuration: for 0.2 < f < 1 it has the smallest χ². Over the full range it is still the worst, because of f < 0.2.
 - **The generators are still not separated.** For 0.2 < f < 1 all three are acceptable. This was done after seeing the data, so it is not a new verdict.
 - **Nothing changes for the conversion** (§D9: shape only, about 2% error).
-- For the E3C/E2C measurement itself the JEC only moves jets between pT bins. That effect was not studied here.
+- For the E3C/E2C measurement itself the JEC only moves jets between pT bins. Part G shows that the effect is negligible.
+
+## G. Does the JEC difference change the E3C/E2C slope? (2026-12-27)
+
+No. Code: `src/e3c_jecslope.py`; the cases and the criterion were committed before the first run (2074ceb). Same unfolding as [e3c_feasibility.md](e3c_feasibility.md) §6c (18 data files,
+GEANT4 response, n = 3, 0.05 < R_L < 0.4); the nominal slopes of §6c are reproduced.
+
+- **Case A, realistic:** the JEC of the data corrects a lower neutral response (the hypothesis of §F3) on average only. The SIM jets get the same treatment and the data are unfolded with that response.
+- **Case B, worst case:** the extra correction of the data (mean 1.3%) is entirely wrong. Each data jet pT is divided by the JEC ratio at its η, number of vertices and pT; about 7% fewer jets remain in the three upper bins.
+
+| slope | 375–450 | 450–550 | 550–700 | 700–1000 | combined |
+|---|---|---|---|---|---|
+| nominal | 0.1962 | 0.1877 | 0.1749 | 0.1581 | |
+| shift A (× 10⁻⁴) | +0.1 ± 1.0 | +4.3 ± 1.8 | +2.3 ± 1.9 | −3.2 ± 1.9 | +2.1 ± 0.7 (+0.12%) |
+| shift B (× 10⁻⁴) | −3.3 ± 1.6 | +2.6 ± 2.8 | −15.1 ± 4.4 | +11.7 ± 6.7 | −1.5 ± 1.0 (−0.08%) |
+| documented ±3% jet energy scale (× 10⁻⁴) | −16 | −9 | +12 | +8 | |
+| documented total systematic error (× 10⁻⁴) | 52 | 37 | 54 | 64 | |
+
+(Errors of the shifts: A resampled response, B event bootstrap, both paired. Combined with the weights 0.26 / 0.46 / 0.19 / 0.09.)
+
+- **A is negligible** by the criterion (|shift| + error below 1/3 of the total systematic error in every bin).
+- **B is covered** (below the total systematic error in every bin; at most 0.9% of the slope). At 550–700 and 700–1000 GeV it is slightly larger than the ±3% row, by less than its own statistical error.
+- The value of the ratio at 0.05–0.4 moves by at most 0.03% (A) and 0.04% (B).
+- **No new error term is needed.** The JES row of §6c stays. A likely reason: E2C and E3C come from the same jets and depend only weakly on jet pT, so moving jets between bins nearly cancels in the ratio.
+- **Limits.** Case A assumes that all of the difference is neutral response. The unexplained 15–30% of the deficit at f > 0.9 (§F2) is not covered by it; those jets are below 1% of the sample up to 700 GeV and below 2% above.
+  The charged tracks themselves are not changed here; the tracking rows of §6c cover them.
 
 ## Reproduction
 
@@ -879,6 +905,7 @@ python src/e3c_norm_conversion.py --stage herwig herwig-posthoc
 python src/e3c_fspread.py --stage inputs mc expected --workers 4
 python src/e3c_fspread.py --stage data posthoc
 python src/e3c_fedge.py --stage inputs study --workers 3      # part F, about 2 min
+python src/e3c_jecslope.py --stage responses unfold --workers 4   # part G, about 4 min
 ```
 
 - `sim_particles.py` caches from before this page have no jet η and must be made again.
