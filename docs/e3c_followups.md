@@ -10,6 +10,7 @@ an effective Pythia 8 shower coupling (§9). This page checks points left open t
 - **C.** Can the quark/gluon composition effect be seen in the data?
 - **E.** Is the jet-to-jet spread of Σ pT / pT_jet in the data like that of Pythia or that of Herwig?
   Not decided: no generator describes the whole spectrum, and the preferred one depends on the range (E3, E4).
+- **F.** Why do data and SIM differ at f > 0.9? Mostly because the jet energy correction is 1.2–1.6% larger in data; 15–30% remain unexplained.
 - **D.** Can a calculation normalised to the jet pT be converted to the Σ pT normaliser, and how much does that depend on the generator?
   Above 450 GeV, Pythia 6 and Pythia 8 differ by less than 1.8% of the slope (D7). Against Herwig 7 the formal verdict is "not resolved": the size differs by about 2%, the shape shows no difference (D9).
 
@@ -747,7 +748,7 @@ as in §D6. SIM and data may differ in pileup.
 ### E4. Added after seeing E3: the preference comes from the two ends of the spectrum
 
 - **Upper end.** Above f = 0.9 the data drop earlier than every generator, to about half of the prediction at 0.92–0.96 (0.54–0.63 at 450–700 GeV, before the fit). These are jets with almost no neutral
-  energy, so the position of the edge depends on the jet calibration and on what is added to a jet by pileup. This looks like a difference between data and simulation, not between generators, but that was not tested.
+  energy, so the position of the edge depends on the jet calibration and on what is added to a jet by pileup. This looks like a difference between data and simulation, not between generators. Part F tested this: it is mostly the jet energy correction.
 - **Lower end.** Below f = 0.15–0.2 Herwig has too many jets, and Pythia 8 too few before the fit.
 - **Middle.** For 0.2 < f < 0.85 Herwig is the closest to the data before the fit, at least below 700 GeV.
 
@@ -763,7 +764,7 @@ The nominal fit in parts of the range (`--stage posthoc`):
 - **The best generator changes with the range:** Pythia 8, Pythia 6, Herwig. Without the upper end all three have an acceptable χ².
 - The pre-defined "core only" configuration did not catch this, because it still contained the upper end. That was a weakness of the plan of §E2.
 - The lower end is also not safe. The jet quality cut removes 3.1% of the data jets but 0.03% of the SIM jets ([mod_sim_results.md](mod_sim_results.md)), and it uses the neutral energy fractions.
-  How many good jets with small f are lost in data only was not studied.
+  Studied later (§F2): these jets lie at f < 0.04 and look like noise.
 
 ### E5. Conclusion
 
@@ -774,6 +775,66 @@ The nominal fit in parts of the range (`--stage posthoc`):
   Then repeat the test with a new plan. This would be a study of the detector, not of the generators.
 
 ---
+
+## F. Why do data and SIM differ at f > 0.9? (2026-12-27)
+
+A detector study done after part E, without criteria fixed beforehand. Code: `src/e3c_fedge.py`; all 18 data files and the 27 SIM files. f = 0.92 marks the last bins of part E.
+
+### F1. The main cause: the jet energy correction (JEC) differs between data and SIM
+
+f is the charged sum divided by the *corrected* jet pT, so a jet without neutral energy sits at about 1/JEC. The JEC is stored per jet in the MOD files.
+
+| jet pT [GeV] | mean JEC, data | mean JEC, SIM | data/SIM of P(f > 0.92), **before** the JEC | **after** the JEC |
+|---|---|---|---|---|
+| 450–550 | 1.0589 | 1.0426 | 1.04 | 0.55 |
+| 550–700 | 1.0587 | 1.0440 | 1.02 | 0.55 |
+| 700–1000 | 1.0569 | 1.0446 | 0.94 | 0.54 |
+
+**Check with |η|.** The JEC ratio depends on η. If the JEC is the cause, the deficit must vanish where the two corrections agree. It nearly does (450–1000 GeV, statistical errors):
+
+| jet \|η\| | JEC data/SIM | before the JEC | after the JEC | SIM given the JEC of the data |
+|---|---|---|---|---|
+| 0–0.25 | 1.000 | 1.03 ± 0.02 | 0.91 ± 0.03 | 0.92 ± 0.03 |
+| 0.25–0.5 | 1.005 | 1.05 ± 0.02 | 0.59 ± 0.02 | 0.72 ± 0.03 |
+| 0.5–1.0 | 1.015 | 1.06 ± 0.02 | 0.26 ± 0.01 | 0.65 ± 0.04 |
+| 1.0–1.9 | 1.025 | 0.95 ± 0.03 | 0.21 ± 0.02 | 0.95 ± 0.13 |
+
+![data/SIM at large f](../results/figures/eec_e3c_fedge.png)
+
+"SIM given the JEC of the data": each SIM jet pT is multiplied by the ratio of the mean JEC at the same η, number of vertices and pT. In the three jet pT bins the ratio rises from 0.55/0.55/0.54 to 0.84/0.83/0.80.
+So this explains more than half of the deficit, **not all of it**.
+
+### F2. What was excluded, and what remains
+
+- **Pileup: no.** SIM has more vertices (7.7 against 6.0). Giving SIM the distribution of the data makes the deficit slightly larger (0.53/0.54/0.53).
+- **Jet quality cut: no.** 0.7% of the data jets above 0.92 fail it (3 data files). This also settles the open point of §E4: the jets that fail lie almost only at f < 0.04, where 96% of the data jets fail and
+  neutral hadrons carry 96% of their pT (1 file). That looks like calorimeter noise. Between 0.04 and 0.88 no jet fails.
+- **Remaining 15–20%** (25–30% if the lower response is put into the neutral part, F3). Not explained. Before the JEC, data also have about 25–35% fewer jets with less than 2% neutral energy.
+- **The bump at f = 0.75–0.88 also remains**: data are 10–20% above Pythia 6 there, slightly more after the exchange of the JEC.
+
+### F3. What the larger JEC of the data means (hypothesis)
+
+A larger correction means a lower response before the correction. The charged share is larger in data (+1.1/+1.5/+1.9% in the three pT bins) and the neutral hadron share smaller (−2/−4/−8%), as expected if the *neutral*
+response is lower. A loss of 3.0% of the neutral energy would give the 1.3% mean JEC ratio. But the charged share does not follow the JEC ratio in |η| (at 1.25–1.5 the JEC ratio is 1.028 and the share +1.1%), so
+this is not established. The MOD paper (arXiv:1908.08542) says that the JEC factors were applied, including a pileup part; it does not list the steps, so the origin of the data–SIM difference is not verified.
+
+### F4. Consequence for part E
+
+The forward fit of §E2 repeated with changed SIM (χ², p with the same convention):
+
+| SIM | range of f | bins | Pythia 6 | Pythia 8 | Herwig 7 |
+|---|---|---|---|---|---|
+| as it is (§E3) | all | 72 | 123.1 (0.0002) | 102.3 (0.011) | 172.0 (4·10⁻¹⁰) |
+| JEC of the data | all | 72 | 70.7 (0.52) | 83.1 (0.18) | 99.3 (0.018) |
+| JEC of the data, neutral response lowered | all | 72 | 67.2 (0.64) | 75.6 (0.36) | 106.8 (0.005) |
+| JEC of the data | 0.2–1 | 57 | 61.6 (0.31) | 68.8 (0.14) | 50.6 (0.71) |
+| JEC of the data, neutral response lowered | 0.2–1 | 57 | 49.6 (0.75) | 51.0 (0.70) | 45.6 (0.86) |
+
+- **The misfit of §E3 came mostly from the JEC.** With it exchanged, both Pythias describe the full spectrum.
+- **Pythia 8 is no longer the best**, and Herwig is no longer disfavoured in every configuration: for 0.2 < f < 1 it has the smallest χ². Over the full range it is still the worst, because of f < 0.2.
+- **The generators are still not separated.** For 0.2 < f < 1 all three are acceptable. This was done after seeing the data, so it is not a new verdict.
+- **Nothing changes for the conversion** (§D9: shape only, about 2% error).
+- For the E3C/E2C measurement itself the JEC only moves jets between pT bins. That effect was not studied here.
 
 ## Reproduction
 
@@ -817,6 +878,7 @@ python src/e3c_norm_conversion.py --stage herwig herwig-posthoc
 # E: particles of SIM and data (sim_particles.py) and the generator runs of D; expected first, then the data
 python src/e3c_fspread.py --stage inputs mc expected --workers 4
 python src/e3c_fspread.py --stage data posthoc
+python src/e3c_fedge.py --stage inputs study --workers 3      # part F, about 2 min
 ```
 
 - `sim_particles.py` caches from before this page have no jet η and must be made again.
