@@ -147,3 +147,24 @@ The three candidates were named before the first comparison, but their details a
 - A method is accepted only if **both** generators pass it (neither "not valid"). If several pass, the one with the smallest total expected α_s error on pseudo-data is taken, and the number of attempts is stated.
 - T4, couplings read from the installed defaults: Pythia 8 `TimeShower:alphaSvalue` 0.1365 (one loop, `alphaSuseCMW` off); Herwig 7 `AlphaQCDFSR:AlphaIn` 0.102337 (two loops). Neither is an MS-bar α_s(m_Z), so two readings are used: the number itself, and the number divided by 1 + K α/2π with K = C_A(67/18 − π²/6) − 5n_f/9 (the CMW relation).
 - If T2–T4 all fail, the extraction ends without an α_s value.
+
+### 3.3 Attempt record: none of the methods is valid
+
+`src/alphas_correction.py --stage attempts`, 4 runs of 50,000 events per generator and setting. d = generator parton level / NLL − 1 for the shape slope, weighted mean of the pT bins, statistical errors.
+
+| attempt | range | Pythia 8 | Herwig 7 | verdict | what was changed next |
+|---|---|---|---|---|---|
+| T1: §2.4 | 0.048–0.380 | +44.8 ± 1.6% | +10.9 ± 1.8% | not valid (Pythia 8) | narrower range |
+| T2: away from the jet edge | 0.048–0.191 | +33.6 ± 3.2% | +0.1 ± 3.4% | not valid (Pythia 8) | other parton level |
+| T3: no initial-state radiation | 0.048–0.380 | +44.5 ± 1.3% | +10.6 ± 1.7% | not valid (Pythia 8) | |
+| | 0.048–0.191 | +40.3 ± 2.3% | +1.5 ± 2.8% | not valid (Pythia 8) | other reference coupling |
+| T4: reference = the shower's own coupling, number itself | 0.048–0.380 | +21.2 ± 1.4% (0.1365) | +31.7 ± 2.2% (0.1023) | not valid (both) | |
+| the same, read as CMW | 0.048–0.380 | +31.7 ± 1.5% (0.1276) | +40.1 ± 2.3% (0.0971) | not valid (both) | end |
+
+**The extraction ends without an α_s value; the data were never unblinded.**
+
+What the attempts show:
+- Initial-state radiation is not the cause (T1 and T3 agree within the errors).
+- With the generator's own coupling both showers are steeper than the NLL, by 21–40%. That Herwig 7 comes close to the NLL at 0.118 (T1, T2) is therefore not evidence for the NLL: its final-state coupling is 0.102, and the two differences partly cancel.
+- The coupling the NLL would need rises with the jet pT: 0.156 → 0.166 for Pythia 8 (± 0.002–0.004) and 0.119 → 0.135 for Herwig 7 (± 0.003–0.006). A single coupling does not describe either shower with this calculation.
+- Not decided here: whether the showers or the NLL are closer to the truth. The size of the next order is a possible part of the difference: LL → NLL already moves the slope by 20–23%.
