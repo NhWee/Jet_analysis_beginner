@@ -229,7 +229,18 @@ What the attempts show:
 - For all particles and the jet-pT normaliser it is −1.8% and −2.1%. The sign depends on the normaliser, because the threshold also lowers Σ pT.
 - The charged selection and the normaliser are much larger, but cancel in part.
 
-**The total corrections of the two generators differ by 13 points** (1.118 against 1.251), i.e. 11% in the slope or about 9% in α_s with the sensitivity 1.2 of §2.3. This difference alone would exceed the theory error (7.0%). Two generators do not span the full model uncertainty.
+**The total corrections of the two generators differ by 13 points** (1.118 against 1.251), i.e. 11% in the slope: 9% in α_s with the sensitivity 1.2 of §2.3, about 15% with the reduced one below. Two generators do not span the full model uncertainty.
+
+**The correction depends on the coupling.** Pythia 8 with `TimeShower:alphaSvalue` × 0.8 and × 1.2, 4 runs each, exponent n in slope ∝ couplingⁿ, mean over the pT bins:
+
+| | N | U288 |
+|---|---|---|
+| parton level | 1.40 ± 0.05 | 1.53 ± 0.06 |
+| measured definition | 0.95 ± 0.04 | 0.96 ± 0.05 |
+| correction (their ratio) | **−0.45 ± 0.06** | −0.57 ± 0.08 |
+
+- A fixed correction would be wrong; a fit would have to change it with α_s. The sensitivity would then fall from 1.2 (§2.3) to roughly 1.2 − 0.45 = 0.75.
+- The expected α_s errors of §2.3 grow accordingly, to roughly ±11% (theory) and ±3.5% (data), before any non-perturbative error. This is an estimate: it combines the NLL sensitivity with a Pythia 8 exponent, and §3.1 shows that these two do not agree.
 
 ---
 
@@ -243,7 +254,7 @@ No method of §3 is valid, so no pseudo-data closure was run, no α_s was fitted
 - The hard function is an approximation (in-jet splitting plus a mixture change). K = 1.23 in its test against the published table is not explained (§2.1).
 - The parton level of a shower is not a calculation at a defined order; it depends on the shower cutoff and the tuned coupling. A shower matched to NLO, or one with a proven logarithmic accuracy, would be a better test of the NLL.
 - Only default tunes of two generators were used. The Pythia 6 sample of the CMS open data has no parton level.
-- The measurement itself is ready for a better calculation: 2–4% on the shape slope, about 2% on α_s.
+- The measurement itself is ready for a better calculation: 2–4% on the shape slope, roughly 2–3.5% on α_s depending on the correction (§3.4).
 
 ## Reproduction
 
