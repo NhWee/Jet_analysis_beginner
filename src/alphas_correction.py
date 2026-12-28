@@ -13,7 +13,8 @@ Levels of every run (contact terms always included; "all": pT > 0.2 GeV, the cut
   python src/alphas_correction.py --stage gate                   # criterion of section 2.4, no data
   python src/alphas_correction.py --stage attempts               # other methods, section 3.2
   python src/alphas_correction.py --stage steps                  # step by step, coupling dependence
-Output: results/tables/alphas_correction_{gate,attempts,steps}.json
+  python src/alphas_correction.py --stage figure                 # after gate and attempts
+Output: results/figures/eec_e3c_alphas_gate.png, results/tables/alphas_correction_{gate,attempts,steps}.json
 """
 
 from __future__ import annotations
@@ -214,7 +215,7 @@ def steps():
                 o[f"{gen} threshold charged {lab}"] = {"change": ve(q), "change_mean": ve(q @ WT), "slope_without": ve(a), "slope_with": ve(c)}
                 print(f"   1 GeV threshold, charged, {lab}: {np.round(100 * ve(q)[0], 1)} +- {np.round(100 * ve(q)[1], 1)}; mean "
                       f"{100 * ve(q @ WT)[0]:+.1f} +- {100 * ve(q @ WT)[1]:.1f}  (slope {np.round(a[0], 4)} -> {np.round(c[0], 4)})")
-        if files("P8 parton x0.8") and files("P8 parton x1.2"):
+        if all(files(f"P8 {lev} {x}") for lev in ("parton", "hadron") for x in ("x0.8", "x1.2")):
             # correction of the shape slope against the coupling, d ln C / d ln a, and the sensitivities of both levels
             sp, sh = {}, {}
             for f, lab in ((0.8, " x0.8"), (1.0, ""), (1.2, " x1.2")):
@@ -228,9 +229,47 @@ def steps():
     E_dump(out, "alphas_correction_steps.json")
 
 
+def figure():
+    """Generator parton level / NLL per R_L bin (range N), and d of every attempt."""
+    import json
+
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    q = A.quark_fractions()[A.PDF_NOMINAL]
+    b = A.BINS["N"]
+    t = np.array([A.Shape(k, q[k]).shape(0.118, b) for k in range(4)])
+    col = {"P8": "#1f77b4", "HW": "#d95f02"}
+    name = {"P8": "Pythia 8", "HW": "Herwig 7"}
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 4.3), gridspec_kw={"width_ratios": (1, 1.15)}, layout="constrained")
+    for i, g in enumerate(col):
+        y = np.einsum("bkj,k->bj", shape(ratio(f"{g} parton", "all"), b) / t, WT)
+        a1.errorbar(A.CENTRES[b] * (1 + 0.012 * (2 * i - 1)), *ve(y), fmt="os"[i], ms=5, color=col[g], label=name[g])
+    a1.axhline(1, color="0.3", lw=1)
+    a1.set_xscale("log")
+    a1.set_xticks([0.05, 0.1, 0.2, 0.3], ["0.05", "0.1", "0.2", "0.3"])
+    a1.minorticks_off()
+    a1.set(xlabel="$R_L$", ylabel="shape: generator partons / NLL(0.118)", title="Mean over the four $p_T$ bins")
+    a1.legend(frameon=False)
+    res = json.loads((E.REPO / "results/tables/alphas_correction_attempts.json").read_text())
+    rows = (("T1", "T1: as planned"), ("T2", "T2: $R_L$ < 0.191"), ("T3 N", "T3: no ISR"), ("T3 T2", "T3: no ISR, $R_L$ < 0.191"),
+            ("T4 number itself", "T4: own coupling"), ("T4 read as CMW", "T4: own coupling (CMW)"))
+    pos = np.arange(len(rows))[::-1]
+    a2.axvspan(-8.5, 8.5, color="0.85", lw=0, label="compatible (theory error)")
+    a2.axvline(17, color="0.3", ls="--", lw=1, label="limit 17%")
+    for i, g in enumerate(col):
+        m = np.array([res[f"{k} {g}"]["mean"] for k, _ in rows], float) * 100
+        a2.errorbar(m[:, 0], pos + 0.12 * (1 - 2 * i), xerr=m[:, 1], fmt="os"[i], ms=5, color=col[g], label=name[g])
+    a2.set_yticks(pos, [r for _, r in rows])
+    a2.set(xlabel="shape slope, generator partons / NLL $-$ 1 [%]", title="Attempts", ylim=(-0.6, len(rows) - 0.4))
+    fig.legend(*a2.get_legend_handles_labels(), frameon=False, loc="outside lower right", ncols=4, fontsize=9)
+    fig.savefig(E.REPO / "results/figures/eec_e3c_alphas_gate.png", dpi=150)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--stage", nargs="+", choices=("inputs", "gate", "attempts", "steps"), required=True)
+    ap.add_argument("--stage", nargs="+", choices=("inputs", "gate", "attempts", "steps", "figure"), required=True)
     ap.add_argument("--workers", type=int, default=2)
     a = ap.parse_args()
     if "inputs" in a.stage:
@@ -244,6 +283,8 @@ def main():
         attempts()
     if "steps" in a.stage:
         steps()
+    if "figure" in a.stage:
+        figure()
 
 
 if __name__ == "__main__":
