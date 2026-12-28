@@ -101,3 +101,33 @@ The underlying event is therefore on the hadron side only: the parton level is `
 
 - Expected statistical error: 1–2.5% per bin, about 0.8% for the mean (8 runs). A deviation of 8.5% or 17% cannot be missed or faked by statistics.
 - The reference 0.118 is a choice. The generator's coupling is a tuned shower parameter, so agreement at 0.118 is what "the same parton level" would mean for a generator tuned to e⁺e⁻ data.
+
+---
+
+## 3. Generator correction
+
+### 3.1 Result of the criterion: the method is not valid
+
+Code: `src/alphas_correction.py --stage gate`. First comparison on 2026-12-28 after the criterion was committed (`6c83020`), 4 runs of 50,000 events per generator (8 were planned; the errors are small enough).
+Shape slope of the parton level (all partons, jet-pT normaliser) relative to the NLL at 0.118, weighted mean of the pT bins, statistical errors:
+
+| generator | N (0.048–0.380) | U288 (0.048–0.288) | §2.4, range N |
+|---|---|---|---|
+| Pythia 8 | **+44.8 ± 1.6%** | +37.9 ± 2.0% | \|d\| − 1.96 σ = 41.7% > 17%: **not valid** |
+| Herwig 7 | +10.9 ± 1.8% | +4.3 ± 2.3% | between the limits |
+
+**By the rule of §2.4 the extraction stops here. The data stay blinded; no α_s value has been computed.**
+- The two parton levels differ from each other by about 30% in the slope. A correction hadron / parton would carry this difference into α_s.
+- A coupling of about 0.16 instead of 0.118 would be needed for the NLL slope to reach that of Pythia 8.
+
+Where the difference comes from (diagnosis after the criterion; generators and theory only): local slope d ln(E3C/E2C) / d ln R_L relative to the NLL at 0.118.
+
+| R_L | Pythia 8 | Herwig 7 |
+|---|---|---|
+| 0.021–0.048 (below the fit range) | +6 ± 6% | −59 ± 8% |
+| 0.048–0.095 | +32 ± 7% | −11 ± 9% |
+| 0.095–0.191 | +44 ± 6% | +1 ± 9% |
+| 0.191–0.380 | +85 ± 7% | +53 ± 9% |
+
+- In both generators the ratio rises faster than the NLL near the jet radius. This is expected if the jet boundary matters there, which the calculation has no matching for. **Hypothesis**: not tested separately from wide-angle radiation.
+- Herwig 7 is flatter than Pythia 8 everywhere. At small R_L the shower cutoff is a possible cause; not tested.
