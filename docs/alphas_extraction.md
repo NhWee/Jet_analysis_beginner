@@ -1,0 +1,103 @@
+# Exploratory α_s(m_Z) extraction from the E3C/E2C shape (CMS 2011A MOD)
+
+Input: the unfolded ratio of [e3c_feasibility.md](e3c_feasibility.md) §6c (charged particles pT > 1 GeV, Σ pT normaliser, contact terms, 7 TeV, anti-kT R = 0.5).
+Theory: an NLL resummation written here from published formulae, not a prediction supplied by its authors.
+**This is an exploratory study.** The theory error is larger than that of the measurement; a result without a useful α_s value is a valid outcome.
+
+**Blinding.** No α_s value from the data is computed or printed until the fit range, the correction, the error terms and the scale variations are fixed here and committed.
+Everything before that uses generators or theory as pseudo-data.
+
+---
+
+## 2. NLL theory (all partons, jet-pT normaliser)
+
+Code: `src/jeteec/nll.py`, `src/alphas_theory.py`, `src/dijet_flavour.py`; tests: `tests/test_nll.py`. TeX sources read on 2026-12-28.
+
+### 2.1 Ingredients
+
+| ingredient | source |
+|---|---|
+| factorisation, jet RGE, expanded solution, definition of the orders | arXiv:2307.07510 (Chen, Gao, Li, Xu, Zhang, Zhu), Eqs. `fac_nu_pp`, `jet_evo`, Table `ords`, §"Perturbative resummation" |
+| E3C one-loop jet constants, γ_T^(0), its derivative and γ_T^(1) at N = 3 | the same, Eq. `jet_one_loop` and appendix "Jet function" |
+| E2C one-loop jet constants, the same moments at N = 2 | arXiv:1905.01310 (Dixon, Moult, Zhu), Eqs. `oneloopquarkjetconstant`, `oneloopgluonjetconstant` and appendix |
+| β_0, β_1 | 2307.07510, Eq. `beta` |
+| splitting inside an anti-kT jet, one loop | arXiv:1606.07063 (Kang, Ringer, Vitev), Eq. `nloresult`, terms with δ(1−z) |
+
+- The solution is J = Σ aⁱ (c_{i,i} Lⁱ + c_{i,i−1} Lⁱ⁻¹), a = α_s/4π, L = ln(R_L² pT²/μ²), up to a⁶⁰, truncated after the NLL terms in the cumulant. n_f = 5.
+- Central scale μ = pT R/2, as CMS arXiv:2402.13864. The contact terms (i, i, j) are part of the jet function, as in the measurement.
+- No matching at R_L ~ R. Mean jet pT per bin (405 / 489 / 603 / 783 GeV) instead of an integral over the bin.
+
+**Hard function of the jets.** 2307.07510 prints its moments for 13 TeV, R = 0.4, 300–350 and 500–550 GeV only. For other conditions the one-loop part is written here as
+(in-jet splitting of 1606.07063) + (δf, −δf), where δf is the NLO change of the quark fraction.
+- The in-jet part is exact in the narrow-jet limit, for any pT and R. The LO quark fraction is computed for our selection (`dijet_flavour.py`, NNPDF31_nnlo_as_0118).
+- The printed table tests this: K × (in-jet part) + (δf, −δf) describes its eight one-loop numbers per pT bin.
+
+| table of 2307.07510 | K | δf | largest residual | largest residual without δf |
+|---|---|---|---|---|
+| 300–350 GeV | 1.228 | 0.078 | 0.0011 | 0.087 |
+| 500–550 GeV | 1.227 | 0.077 | 0.0009 | 0.090 |
+
+- The same δf for N = 2 and N = 3 and with opposite sign for quarks and gluons is what a change of the mixture must give. K ≠ 1 is **not explained** (a larger α_s in that calculation would do it).
+- Used here: K = 1 and δf = 0.078, both transferred from another energy and radius. Variations K = 1.23 and δf = 0.
+- **Is this NLL?** All entries of the paper's order table are present, but δf is transferred and not calculated. "NLL with an approximate hard function" is the correct name.
+
+| LO quark fraction | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| NNPDF31_nnlo_as_0118 (used) | 0.526 | 0.569 | 0.619 | 0.681 |
+| CT14nlo | 0.516 | 0.557 | 0.605 | 0.666 |
+| CT14lo (variation) | 0.493 | 0.532 | 0.578 | 0.638 |
+
+### 2.2 Validation
+
+| check | result |
+|---|---|
+| (a) expansion in α_s, e⁺e⁻, against the fixed-order appendix of 2307.07510, N = 3: a, a² ln, a², a³ ln², a³ ln, for n_f = 3, 5, 6 | agree (10⁻⁶ relative) |
+| (a) the same for N = 2; numbers of 1905.01310 for e⁺e⁻ and H → gg | agree, with one misprint (below) |
+| (b) change of dΣ/dL with μ at fixed a L | vanishes like a (LL) and a² (NLL) |
+| (c) LL series against the closed form (α_s ratio)^(−γ/β_0) | agree to 10⁻⁹ |
+| (d) LO quark fractions printed in 2307.07510: 0.3571 / 0.4417 | 0.3553 / 0.4417 with both jets in \|η\| < 1.5 |
+| (d) one-loop hard moments printed there | table above |
+| jet constants and γ_T^(0) recomputed by integrating the splitting functions; J + H = 1 at R_L = R | agree |
+
+**Misprints found in arXiv:2307.07510** (fixed by its own other equations, or by 1905.01310):
+- γ_qg^(0) at N = 3 must be −(11/30) n_f (printed without the sign). The logarithm of J_g^(1) requires it.
+- The first C_F² term of γ_qq^(1) at N = 3 must be −(628/15) ζ_2 (printed without ζ_2). The a² and a³ coefficients then agree.
+- The C_A term at a² of the N = 2 expansion must be 35366/675 (printed 35336/675). The exact fractions of 1905.01310 give this value.
+
+### 2.3 Prediction and uncertainties
+
+Shape slope = slope of (ratio / its mean over the range) in ln R_L, unweighted fit, α_s(m_Z) = 0.118:
+
+| range N, 0.048–0.380 | 375–450 | 450–550 | 550–700 | 700–1000 |
+|---|---|---|---|---|
+| **NLL shape slope** | 0.0997 | 0.0938 | 0.0875 | 0.0801 |
+| 7-point scales (independent in E3C and E2C) | +5.3 / −3.1% | +5.9 / −3.4% | +6.6 / −4.7% | +7.7 / −6.5% |
+| hard function, K = 1.23 | +0.6% | +0.9% | +1.2% | +1.6% |
+| hard function, δf = 0 | +2.0% | +2.3% | +2.6% | +3.1% |
+| quark fraction, CT14lo | +1.9% | +2.2% | +2.6% | +3.0% |
+| LL instead of NLL | −23% | −22% | −21% | −20% |
+| next order, (LL → NLL shift)² | 5.4% | 4.9% | 4.4% | 3.9% |
+| **theory error of the slope** (largest scale shift ⊕ the others, without the LL row) | **8.1%** | **8.4%** | **8.9%** | **9.8%** |
+| **d ln slope / d ln α_s(m_Z)** | **1.27** | **1.22** | **1.17** | **1.11** |
+
+- U288 gives slopes 1.4–1.7% higher, and the same relative errors within 0.2 points.
+- "Next order" assumes that the series continues geometrically. This is an assumption, not a calculation.
+- **Expected uncertainty of α_s before any non-perturbative term: theory ± 7.0%, measurement ± 2.2%** (weights of §9 of the feasibility page, everything coherent). That is about ± 0.0085 on 0.118.
+
+### 2.4 Criterion for stage 3, fixed before any NLL–generator comparison (2026-12-28)
+
+**The correction** is (hadron level with MPI, charged, pT > 1 GeV, Σ pT normaliser) / (parton level, all partons, jet-pT normaliser), contact terms in both.
+CMS 2402.13864: "Hadronization and UE effects are corrected using PYTHIA8 and HERWIG7 simulations, accounting for the 1 GeV threshold on the hadron pT. The corrections are applied to the parton-level calculations".
+The underlying event is therefore on the hadron side only: the parton level is `HadronLevel:all = off`, `PartonLevel:MPI = off`, without a parton threshold (only the 0.2 GeV cut of the sample).
+
+**The method assumes that the generator's parton level stands for the NLL calculation.** Test: d = (shape slope of the generator's parton level) / (NLL at 0.118) − 1, mean over the four pT bins with the weights
+0.26 / 0.46 / 0.19 / 0.09, for the default Pythia 8 and Herwig 7, range N. The theory error of this mean is 8.5% (coherent).
+
+| condition | consequence |
+|---|---|
+| \|d\| ≤ 8.5% for both generators | the parton levels are compatible; go on |
+| \|d\| − 1.96 σ > 17% for one of them | **the correction method is not valid: stop, do not unblind** |
+| otherwise | go on, with \|d\| as an additional error of the slope |
+
+- Expected statistical error: 1–2.5% per bin, about 0.8% for the mean (8 runs). A deviation of 8.5% or 17% cannot be missed or faked by statistics.
+- The reference 0.118 is a choice. The generator's coupling is a tuned shower parameter, so agreement at 0.118 is what "the same parton level" would mean for a generator tuned to e⁺e⁻ data.
