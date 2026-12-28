@@ -15,6 +15,8 @@ an effective Pythia 8 shower coupling (§9). This page checks points left open t
 - **D.** Can a calculation normalised to the jet pT be converted to the Σ pT normaliser, and how much does that depend on the generator?
   Above 450 GeV, Pythia 6 and Pythia 8 differ by less than 1.8% of the slope (D7). Against Herwig 7 the formal verdict is "not resolved": the size differs by about 2%, the shape shows no difference (D9).
 
+An exploratory α_s(m_Z) extraction from the shape of the same ratio is in [alphas_extraction.md](alphas_extraction.md); it ended without a value.
+
 > The coupling on this page is `TimeShower:alphaSvalue` of Pythia 8, a generator parameter. It is
 > **not** α_s(m_Z) and is not to be compared with CMS arXiv:2402.13864.
 
