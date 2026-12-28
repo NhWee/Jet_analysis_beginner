@@ -11,6 +11,7 @@ sets CT14lo and CT14nlo in <prefix>/share/LHAPDF. See docs/e3c_followups.md, Rep
 Usage:
   python src/herwig_jets.py --herwig ~/hw --build                    # once per set of --set lines
   python src/herwig_jets.py --herwig ~/hw --n-events 50000 --seed 410000 --tag herwig_s410000
+Parton level (no hadronisation, decays or MPI) is a build of its own, see docs/alphas_extraction.md, Reproduction.
 Output: data/interim/pythia_jets/<tag>.npz (not committed).
 """
 
@@ -106,6 +107,7 @@ def main() -> int:
     ap.add_argument("--tag")
     ap.add_argument("--block", type=int, default=10000)
     ap.add_argument("--jet-pt-min", type=float, default=300.0)
+    ap.add_argument("--all-particles", action="store_true", help="store neutral constituents too, as pythia_jets.py")
     args = ap.parse_args()
     if not args.herwig:
         ap.error("--herwig or $HERWIG_PREFIX is needed")
@@ -122,7 +124,7 @@ def main() -> int:
     for b in range(0, args.n_events, args.block):       # seeds and weight normalisation per block as in pythia_jets.py
         parts, w, hard = generate(prefix, args.name, min(args.block, args.n_events - b), args.seed + b // args.block)
         jpt, jeta, jphi, jw, ev, flav, cf = select_jets(parts, w, hard, cfg, args.jet_pt_min, 0.5)
-        ch = cf[cf.charge != 0]
+        ch = cf if args.all_particles else cf[cf.charge != 0]
         new = {"jet_pt": jpt, "jet_eta": jeta, "jet_phi": jphi, "jet_w": jw, "jet_event": ev + off, "flavour": flav,
                "n_ch": ak.to_numpy(ak.num(ch)),
                **{k: ak.to_numpy(ak.flatten(getattr(ch, k))).astype(np.float32) for k in ("pt", "eta", "phi", "charge")}}
@@ -133,7 +135,7 @@ def main() -> int:
     settings = ["generator = Herwig", *(BUILD / args.name / "settings.txt").read_text().splitlines()]
     out = OUT / f"{args.tag}.npz"
     np.savez(out, settings=np.array(settings, dtype=str), seed=args.seed, n_events=off, jet_pt_min=args.jet_pt_min,
-             all_particles=False, **{k: np.concatenate(v) for k, v in cols.items()})
+             all_particles=args.all_particles, **{k: np.concatenate(v) for k, v in cols.items()})
     print("->", out.relative_to(REPO))
     return 0
 
