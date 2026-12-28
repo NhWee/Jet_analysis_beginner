@@ -5,13 +5,15 @@ Runs (data/interim/pythia_jets, all stored with --all-particles, 50,000 events e
   ax_hadnompi_*     Pythia 8, hadrons, MPI off
   ax_had_a<c>_s*    Pythia 8, hadrons, MPI on
   hw_par_s*, hw_had_s*   Herwig 7.3, the build without hadronisation, decays and MPI, and the default one
+  ax_parnoisr_*, hw_parnoisr_*   the parton levels without initial-state radiation (attempt T3)
 Levels of every run (contact terms always included; "all": pT > 0.2 GeV, the cut of the samples):
   all, all1 (> 1 GeV), ch (charged), ch1 (charged > 1 GeV), each with the jet-pT and the sum-pT normaliser.
 
   python src/alphas_correction.py --stage inputs --workers 2     # per-run sums
   python src/alphas_correction.py --stage gate                   # criterion of section 2.4, no data
+  python src/alphas_correction.py --stage attempts               # other methods, section 3.2
   python src/alphas_correction.py --stage steps                  # step by step, coupling dependence
-Output: results/tables/alphas_correction_{gate,steps}.json
+Output: results/tables/alphas_correction_{gate,attempts,steps}.json
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ N_BOOT = 100
 GROUPS = {"P8 parton": "ax_par_a1365_s*", "P8 hadron, no MPI": "ax_hadnompi_a1365_s*", "P8 hadron": "ax_had_a1365_s*",
           "P8 parton x0.8": "ax_par_a1092_s*", "P8 hadron x0.8": "ax_had_a1092_s*",
           "P8 parton x1.2": "ax_par_a1638_s*", "P8 hadron x1.2": "ax_had_a1638_s*",
+          "P8 parton no ISR": "ax_parnoisr_a1365_s*", "HW parton no ISR": "hw_parnoisr_s*",
           "HW parton": "hw_par_s*", "HW hadron": "hw_had_s*"}
 
 
@@ -130,6 +133,50 @@ def E_dump(o, name):
     X._dump(o, name)
 
 
+ATTEMPT_BINS = {"N": A.BINS["N"], "T2": np.arange(28, 38)}       # 0.048-0.380 and 0.048-0.191
+LIMIT = {"N": 0.085, "T2": 0.088}                                # theory error of the mean slope in each range
+SHOWER_COUPLING = {"P8": 0.1365, "HW": 0.102337}                 # installed defaults, see section 3.2
+
+
+def cmw(a, nf=5):
+    """MS-bar value of a coupling given in the CMW scheme: solves a = x (1 + K x / 2 pi)."""
+    k = (3 * (67 / 18 - np.pi**2 / 6) - 5 * nf / 9) / (2 * np.pi)
+    return (np.sqrt(1 + 4 * k * a) - 1) / (2 * k)
+
+
+def attempts():
+    """Section 3.2: T1-T4, generators against the NLL only."""
+    q = A.quark_fractions()[A.PDF_NOMINAL]
+    nll = lambda a, b: slope(np.array([A.Shape(k, q[k]).shape(a, b) for k in range(4)]), b)  # noqa: E731
+    out = {}
+
+    def test(name, gen, group, rng, a=0.118):
+        b, lim = ATTEMPT_BINS[rng], LIMIT[rng]
+        d = slope(shape(ratio(group, "all"), b), b) / nll(a, b) - 1
+        (v, e), (m, em) = ve(d), ve(d @ WT)
+        verdict = "compatible" if abs(m) <= lim else "not valid" if abs(m) - 1.96 * em > 2 * lim else "error term"
+        out[f"{name} {gen}"] = {"alpha": a, "d": (v, e), "mean": (m, em), "verdict": verdict, "runs": len(files(group))}
+        print(f"  {name:22s} {gen} a={a:.4f} ({len(files(group))} runs): d {np.round(100 * v, 1)} +- {np.round(100 * e, 1)}; "
+              f"mean {100 * m:+.1f} +- {100 * em:.1f} %  {verdict}")
+
+    for gen, a in SHOWER_COUPLING.items():
+        test("T1", gen, f"{gen} parton", "N")
+        test("T2", gen, f"{gen} parton", "T2")
+        if files(f"{gen} parton no ISR"):
+            test("T3 N", gen, f"{gen} parton no ISR", "N")
+            test("T3 T2", gen, f"{gen} parton no ISR", "T2")
+        test("T4 number itself", gen, f"{gen} parton", "N", a)
+        test("T4 read as CMW", gen, f"{gen} parton", "N", cmw(a))
+        # coupling the NLL would need, per pT bin (form test of T4)
+        s = slope(shape(ratio(f"{gen} parton", "all"), A.BINS["N"]), A.BINS["N"])
+        grid = np.linspace(0.08, 0.20, 61)
+        t = np.array([nll(x, A.BINS["N"]) for x in grid])
+        need = np.stack([np.interp(s[:, k], t[:, k], grid) for k in range(4)], 1)
+        out[f"needed coupling {gen}"] = ve(need)
+        print(f"  coupling needed by the NLL for {gen}: {np.round(need[0], 4)} +- {np.round(ve(need)[1], 4)}")
+    E_dump(out, "alphas_correction_attempts.json")
+
+
 STEPS = (("NLL-like: partons, jet pT", "parton", "all", "j"), ("hadronisation (no MPI)", "hadron, no MPI", "all", "j"),
          ("underlying event (MPI)", "hadron", "all", "j"), ("pT > 1 GeV", "hadron", "all1", "j"),
          ("charged only", "hadron", "ch1", "j"), ("normaliser sum pT", "hadron", "ch1", ""))
@@ -183,7 +230,7 @@ def steps():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--stage", nargs="+", choices=("inputs", "gate", "steps"), required=True)
+    ap.add_argument("--stage", nargs="+", choices=("inputs", "gate", "attempts", "steps"), required=True)
     ap.add_argument("--workers", type=int, default=2)
     a = ap.parse_args()
     if "inputs" in a.stage:
@@ -193,6 +240,8 @@ def main():
                 print("done", r, flush=True)
     if "gate" in a.stage:
         gate()
+    if "attempts" in a.stage:
+        attempts()
     if "steps" in a.stage:
         steps()
 

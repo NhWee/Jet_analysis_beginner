@@ -131,3 +131,19 @@ Where the difference comes from (diagnosis after the criterion; generators and t
 
 - In both generators the ratio rises faster than the NLL near the jet radius. This is expected if the jet boundary matters there, which the calculation has no matching for. **Hypothesis**: not tested separately from wide-angle radiation.
 - Herwig 7 is flatter than Pythia 8 everywhere. At small R_L the shower cutoff is a possible cause; not tested.
+
+### 3.2 Other methods: plan (2026-12-28)
+
+The user asked, after seeing the result of §3.1, that other methods be tried. This replaces "stop" in §2.4. Unchanged: only generators and theory are used, the data stay blinded, and no α_s is taken from a method that fails its criterion.
+The three candidates were named before the first comparison, but their details are fixed here **after** T1 and the table above were seen. Those numbers already make a failure of T2 and T4 likely; T3 is open.
+
+| attempt | change | why it could matter | test |
+|---|---|---|---|
+| T1 | none (§2.4) | | done: not valid |
+| T2 | fit range 0.048–0.191 | the calculation does not know the jet boundary at R_L ~ R | rule of §2.4 with the theory error of this range, 8.8%: compatible up to 8.8%, not valid if \|d\| − 1.96 σ > 17.6% |
+| T3 | parton level without initial-state radiation | partons from outside the jet's own splittings are not in the narrow-jet hard function | rule of §2.4 unchanged, ranges N and T2; 4 runs per generator, σ ≈ 1.8% (N), 3% (T2, estimated) |
+| T4 | the reference uses the generator's own coupling instead of 0.118 | the shower coupling is a tuned parameter, so d in §2.4 mixes it with the calculation | rule of §2.4 unchanged; both readings of the coupling must give the same verdict |
+
+- A method is accepted only if **both** generators pass it (neither "not valid"). If several pass, the one with the smallest total expected α_s error on pseudo-data is taken, and the number of attempts is stated.
+- T4, couplings read from the installed defaults: Pythia 8 `TimeShower:alphaSvalue` 0.1365 (one loop, `alphaSuseCMW` off); Herwig 7 `AlphaQCDFSR:AlphaIn` 0.102337 (two loops). Neither is an MS-bar α_s(m_Z), so two readings are used: the number itself, and the number divided by 1 + K α/2π with K = C_A(67/18 − π²/6) − 5n_f/9 (the CMW relation).
+- If T2–T4 all fail, the extraction ends without an α_s value.
