@@ -92,5 +92,7 @@ runs/
 !results/figures/eec_e3c_norm_conversion.png
 !results/figures/eec_e3c_fspread.png
 !results/figures/eec_e3c_fedge.png
+# referenced from docs/alphas_extraction.md
+!results/figures/eec_e3c_alphas_gate.png
 # per-seed Pythia 8 charged tables' figures (mod2011_ch1_s*): regenerated inputs of unfold_mod.py, not referenced by docs
 results/figures/eec_pythia_*_mod2011_ch1_s*.png
